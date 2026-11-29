@@ -4,7 +4,15 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 function sscc_render_shortcode() {
     ob_start();
     // Check if the user has our custom app cookie
-    $user = function_exists('sscc_get_auth_user') ? sscc_get_auth_user() : null;
+    $user = sscc_get_auth_user();
+
+    $notices = [
+        'invite_joined'       => [ '#16a34a', 'You have joined the family chart.' ],
+        'invite_invalid'      => [ '#dc2626', 'That invite link is invalid, expired or already used. Ask a parent for a new one.' ],
+        'invite_other_family' => [ '#dc2626', 'You are already in a different family. Leave it first, then open the invite link again.' ],
+    ];
+    $notice_key = isset( $_GET['sscc_notice'] ) ? sanitize_key( $_GET['sscc_notice'] ) : '';
+    $notice     = $notices[ $notice_key ] ?? null;
     ?>
     <div class="sscc-app-container" style="
         width: 100%; 
@@ -15,7 +23,12 @@ function sscc_render_shortcode() {
         background: #ffffff; 
         overflow-x: auto;
         overflow-y: clip;">
-        
+
+        <input type="hidden" id="sscc_security_nonce" value="<?php echo esc_attr( wp_create_nonce( 'sscc_auth_nonce' ) ); ?>">
+        <?php if ( $notice ): ?>
+            <div class="sscc-notice" style="padding:10px 20px; font-weight:600; font-size:14px; text-align:center; color:<?php echo esc_attr( $notice[0] ); ?>;"><?php echo esc_html( $notice[1] ); ?></div>
+        <?php endif; ?>
+
         <div id="ssc-reset-ui" style="display:none; max-width:400px; margin: 40px auto; padding: 30px; border: 1px solid #ddd; border-radius: 10px; background:#fff; box-shadow:0 4px 15px rgba(0,0,0,0.05);">
             <h2 style="text-align:center; margin-top:0;">Set New Password</h2>
             <p style="text-align:center; color:#555; margin-bottom:20px;">Enter a new password for your account.</p>
@@ -43,7 +56,6 @@ function sscc_render_shortcode() {
                     <label style="display:block; margin-bottom:20px; font-weight:600; font-size:13px;">Password
                         <input type="password" id="ssc-password" placeholder="Min 6 characters" style="width:100%; padding:10px; margin-top:6px; border:1px solid #ccc; border-radius:5px;" />
                     </label>
-                    <input type="hidden" id="sscc_security_nonce" value="<?php echo wp_create_nonce('sscc_auth_nonce'); ?>">
                     <div style="display:flex; gap:10px;">
                         <button id="ssc-login-btn" class="sscc-btn" style="flex:1; cursor:pointer;">Log In</button>
                         <button id="ssc-register-btn" class="sscc-btn sscc-btn-outline" style="flex:1; cursor:pointer;">Create Account</button>
@@ -64,6 +76,13 @@ function sscc_render_shortcode() {
         <script>
         (function() {
             var ajaxUrl = "<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>";
+            var nonceEl = document.getElementById('sscc_security_nonce');
+            var authNonce = nonceEl ? nonceEl.value : '';
+            function authBody(action, fields) {
+                var parts = ['action=' + encodeURIComponent(action), 'security=' + encodeURIComponent(authNonce)];
+                for (var k in fields) parts.push(k + '=' + encodeURIComponent(fields[k]));
+                return parts.join('&');
+            }
             
             // --- Cache-Proof URL Interceptor for Reset Links ---
             var urlParams = new URLSearchParams(window.location.search);
@@ -94,6 +113,7 @@ function sscc_render_shortcode() {
                                     // Strip the token from URL and reload main page, preserving PWA params
                                     var currentUrl = new URL(window.location.href);
                                     currentUrl.searchParams.delete('reset');
+                                    currentUrl.searchParams.delete('sscc_notice');
                                     currentUrl.searchParams.set('nocache', new Date().getTime());
                                     window.location.href = currentUrl.toString();
                                 } else { 
@@ -101,7 +121,7 @@ function sscc_render_shortcode() {
                                 }
                             } catch(e) { document.getElementById('ssc-reset-msg').textContent = "Server error."; }
                         };
-                        xhr.send('action=sscc_save_new_password&token=' + encodeURIComponent(resetToken) + '&password=' + encodeURIComponent(pass));
+                        xhr.send(authBody('sscc_save_new_password', { token: resetToken, password: pass }));
                     };
                 }
             } else {
@@ -129,7 +149,7 @@ function sscc_render_shortcode() {
                             }
                         } catch(e) { document.getElementById('ssc-auth-msg').textContent = "Server error."; }
                     };
-                    xhr.send('action=' + action + '&email=' + encodeURIComponent(email) + '&password=' + encodeURIComponent(pass));
+                    xhr.send(authBody(action, { email: email, password: pass }));
                 }
 
                 var loginBtn = document.getElementById('ssc-login-btn');
@@ -164,7 +184,7 @@ function sscc_render_shortcode() {
                                 document.getElementById('ssc-auth-msg').textContent = "Server error."; 
                             }
                         };
-                        xhr.send('action=sscc_forgot_password&email=' + encodeURIComponent(email));
+                        xhr.send(authBody('sscc_forgot_password', { email: email }));
                     };
                 }
 
@@ -180,7 +200,7 @@ function sscc_render_shortcode() {
                         currentUrl.searchParams.set('nocache', new Date().getTime());
                         window.location.href = currentUrl.toString();
                     };
-                    xhr.send('action=sscc_user_logout');
+                    xhr.send(authBody('sscc_user_logout', {}));
                 };
             }
         })();

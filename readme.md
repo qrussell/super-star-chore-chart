@@ -15,11 +15,12 @@ With recent updates, it now functions as a **standalone Progressive Web App (PWA
 
 ### 🔐 Isolated App Authentication
 - **No WP Accounts Needed:** Uses a custom, secure cookie-based login system. Users don't need WordPress subscriber accounts.
-- **Self-Serve Password Resets:** Built-in "Forgot Password" flow sends a secure, time-limited reset link via email.
+- **Self-Serve Password Resets:** Built-in "Forgot Password" flow emails a single-use reset link that expires after 1 hour.
 
 ### 🔗 Magic Link Invites
 - **One-Click Joins:** Family admins can generate a secure "Invite Link." 
 - **Frictionless:** When clicked, family members are instantly logged in via a guest account and added to the family chart—no passwords required!
+- **Roles:** People who join by invite link are family *members*: they tick boxes and edit personal tasks. Whoever creates the family or joins with the family password is a family *admin* (parent).
 
 ### 🌗 Light / Dark Mode
 - **System-Aware:** Automatically detects the user's OS preference (Dark or Light mode).
@@ -86,12 +87,16 @@ super-star-chore-chart/
 │   ├── sw.js                   # Service Worker for PWA installation
 │   └── icon.png                # PWA App Icon
 ├── includes/                   
-│   ├── ajax.php                # Backend endpoints (Saves, Syncs, Emails)
-│   ├── db.php                  # Database table creation
-│   ├── login.php               # Auth handlers
+│   ├── ajax.php                # Backend endpoints (Saves, Syncs)
+│   ├── auth.php                # Login cookie, throttling, reset tokens
+│   ├── chart.php               # Chart validation, template merge, week dates
+│   ├── db.php                  # Database tables, upgrades, data access
+│   ├── login.php               # Login, register, logout, password reset
 │   └── shortcode.php           # Renders the Login/App UI
-└── admin/                      
-    └── settings.php            # WP Admin dashboard settings
+├── admin/
+│   └── settings.php            # WP Admin dashboard settings
+├── tests/                      # PHPUnit tests (composer install && vendor/bin/phpunit)
+└── uninstall.php               # Optional data removal on delete
 ```
 ## 🤝 Contributing
 

@@ -1,0 +1,138 @@
+<?php
+use PHPUnit\Framework\TestCase;
+
+final class ChartTest extends TestCase {
+
+    private function task( $id, $name, $scope = 'shared', $checks = [] ) {
+        return [ 'id' => $id, 'name' => $name, 'isPaid' => false, 'amount' => 0, 'unit' => 'day', 'scope' => $scope,
+                 'checks' => array_merge( sscc_empty_checks(), $checks ) ];
+    }
+
+    private function defs() {
+        return [
+            [ 'id' => 'c1', 'name' => 'Morning', 'isPaidCat' => false, 'tasks' => [ $this->task( 't1', 'Make bed' ) ] ],
+            [ 'id' => 'c2', 'name' => 'Evening', 'isPaidCat' => false, 'tasks' => [ $this->task( 't2', 'Dishes' ) ] ],
+        ];
+    }
+
+    private function taskNames( $kid ) {
+        $out = [];
+        foreach ( $kid['categories'] as $c ) foreach ( $c['tasks'] as $t ) $out[] = $c['id'] . ':' . $t['name'];
+        return $out;
+    }
+
+    public function test_new_family_kid_matches_template_ids() {
+        $data = sscc_new_family_data( 'kid_1' );
+        $this->assertSame( array_column( $data['defaults'], 'id' ), array_column( $data['kids'][0]['categories'], 'id' ) );
+        $this->assertSame( $data['defaults'][0]['tasks'][0]['id'], $data['kids'][0]['categories'][0]['tasks'][0]['id'] );
+    }
+
+    public function test_personal_task_survives_template_save_in_new_family() {
+        $data = sscc_new_family_data( 'kid_1' );
+        $kid  = $data['kids'][0];
+        $kid['categories'][0]['tasks'][] = $this->task( 'p1', 'Feed fish', 'personal', [ 'mon' => true ] );
+
+        $merged = sscc_merge_kid_with_defaults( $kid, $data['defaults'], true );
+        $this->assertContains( $data['defaults'][0]['id'] . ':Feed fish', $this->taskNames( $merged ) );
+    }
+
+    public function test_merge_keeps_shared_checks_when_asked() {
+        $kid = [ 'id' => 'k', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ];
+        $kid['categories'][0]['tasks'][0]['checks']['tue'] = true;
+
+        $this->assertTrue( sscc_merge_kid_with_defaults( $kid, $this->defs(), true )['categories'][0]['tasks'][0]['checks']['tue'] );
+        $this->assertFalse( sscc_merge_kid_with_defaults( $kid, $this->defs(), false )['categories'][0]['tasks'][0]['checks']['tue'] );
+    }
+
+    public function test_archive_merge_clears_personal_checks_but_keeps_task() {
+        $kid = [ 'id' => 'k', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ];
+        $kid['categories'][1]['tasks'][] = $this->task( 'p1', 'Piano', 'personal', [ 'wed' => true ] );
+
+        $merged = sscc_merge_kid_with_defaults( $kid, $this->defs(), false );
+        $piano  = $merged['categories'][1]['tasks'][1];
+        $this->assertSame( 'Piano', $piano['name'] );
+        $this->assertFalse( $piano['checks']['wed'] );
+    }
+
+    public function test_personal_task_kept_when_its_category_is_removed_from_template() {
+        $kid = [ 'id' => 'k', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ];
+        $kid['categories'][1]['tasks'][] = $this->task( 'p1', 'Piano', 'personal' );
+
+        $defs = [ $this->defs()[0] ]; // "Evening" deleted from the template
+        $merged = sscc_merge_kid_with_defaults( $kid, $defs, true );
+        $this->assertSame( [ 'c1:Make bed', 'c2:Piano' ], $this->taskNames( $merged ) );
+    }
+
+    public function test_removed_shared_task_is_dropped() {
+        $kid  = [ 'id' => 'k', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ];
+        $defs = $this->defs();
+        $defs[1]['tasks'] = [];
+        $this->assertSame( [ 'c1:Make bed' ], $this->taskNames( sscc_merge_kid_with_defaults( $kid, $defs, true ) ) );
+    }
+
+    public function test_align_repairs_mismatched_ids_by_name() {
+        $kid = [ 'id' => 'k', 'name' => 'A', 'categories' => [
+            [ 'id' => 'old1', 'name' => 'morning ', 'isPaidCat' => false, 'tasks' => [
+                [ 'id' => 'x1', 'name' => 'Make bed', 'checks' => [ 'mon' => true ] ],     // old data: no scope
+                $this->task( 'p1', 'Feed fish', 'personal' ),
+                [ 'id' => 'x2', 'name' => 'Something custom', 'checks' => [] ],            // no template match
+            ] ],
+        ] ];
+
+        $fixed = sscc_align_kid_to_defaults( $kid, $this->defs() );
+        $cat   = $fixed['categories'][0];
+        $this->assertSame( 'c1', $cat['id'] );
+        $this->assertSame( [ 't1', 'shared' ], [ $cat['tasks'][0]['id'], $cat['tasks'][0]['scope'] ] );
+        $this->assertSame( 'personal', $cat['tasks'][2]['scope'] );
+
+        // After repair, a template save keeps the custom and personal tasks and the shared check.
+        $merged = sscc_merge_kid_with_defaults( $fixed, $this->defs(), true );
+        $this->assertSame( [ 'c1:Make bed', 'c1:Feed fish', 'c1:Something custom', 'c2:Dishes' ], $this->taskNames( $merged ) );
+        $this->assertTrue( $merged['categories'][0]['tasks'][0]['checks']['mon'] );
+    }
+
+    public function test_sanitize_kids_whitelists_fields_and_types() {
+        $kids = sscc_sanitize_kids( [ [
+            'id' => 'kid_1"><script>', 'name' => '<b>Sam</b>', 'evil' => 1,
+            'categories' => [ [ 'id' => 'c1', 'name' => 'Cat', 'isPaidCat' => 'yes', 'tasks' => [
+                [ 'id' => 't1', 'name' => 'Task', 'amount' => '"><img>', 'unit' => 'hour', 'scope' => 'x', 'checks' => [ 'mon' => 1, 'foo' => true ] ],
+                [ 'id' => 't2', 'amount' => 99999 ],
+                'not a task',
+            ] ] ],
+        ] ] );
+
+        $this->assertSame( [ 'id', 'name', 'categories' ], array_keys( $kids[0] ) );
+        $this->assertSame( 'kid_1script', $kids[0]['id'] );
+        $this->assertSame( 'Sam', $kids[0]['name'] );
+        $t = $kids[0]['categories'][0]['tasks'];
+        $this->assertCount( 2, $t );
+        $this->assertSame( 0.0, $t[0]['amount'] );
+        $this->assertSame( [ 'day', 'shared' ], [ $t[0]['unit'], $t[0]['scope'] ] );
+        $this->assertSame( array_keys( sscc_empty_checks() ), array_keys( $t[0]['checks'] ) );
+        $this->assertTrue( $t[0]['checks']['mon'] );
+        $this->assertArrayNotHasKey( 'foo', $t[0]['checks'] );
+        $this->assertEquals( SSCC_MAX_AMOUNT, $t[1]['amount'] );
+    }
+
+    public function test_decode_json_field_limits() {
+        $this->assertNull( sscc_decode_json_field( '' ) );
+        $this->assertNull( sscc_decode_json_field( 'not json' ) );
+        $this->assertNull( sscc_decode_json_field( '"string"' ) );
+        $this->assertNull( sscc_decode_json_field( str_repeat( ' ', SSCC_MAX_JSON_SIZE + 1 ) . '[]' ) );
+        $this->assertSame( [ 1 ], sscc_decode_json_field( '[1]' ) );
+    }
+
+    public function test_monday_of_week_uses_site_time_zone() {
+        $GLOBALS['sscc_test_tz'] = 'America/Chicago';
+        $this->assertSame( '2026-11-23', sscc_monday_of_week( '2026-11-29' ) ); // Sunday
+        $this->assertSame( '2026-11-30', sscc_monday_of_week( '2026-11-30' ) ); // Monday
+        $this->assertSame( '2026-11-23', sscc_monday_of_week( '2026-11-25' ) );
+        $GLOBALS['sscc_test_tz'] = 'UTC';
+    }
+
+    public function test_next_week_never_falls_behind_today() {
+        $this->assertSame( '2026-11-30', sscc_next_week_of( '2026-11-23', '2026-11-23' ) );
+        $this->assertSame( '2026-11-23', sscc_next_week_of( '2026-10-05', '2026-11-23' ) );
+        $this->assertSame( '2026-12-07', sscc_next_week_of( '2026-11-30', '2026-11-23' ) );
+    }
+}

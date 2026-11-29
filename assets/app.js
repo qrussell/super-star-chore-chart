@@ -1,4 +1,4 @@
-/* Super Star Chore Chart – Frontend v2.5.0
+/* Super Star Chore Chart – Frontend (version: see SSCC.version)
  * Features: PWA, Light/Dark Mode, Magic Links, Editable Archives, Template Engine
  */
 
@@ -46,7 +46,7 @@ initTheme();
   const DAYS   = ['mon','tue','wed','thu','fri','sat','sun'];
   const DLBLS  = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 
-  let state = { family: cfg.family || null, kids: [], weekOf: '', defaults: [], updatedAt: null,
+  let state = { family: cfg.family || null, kids: [], weekOf: '', defaults: [], rev: 0,
                 activeKidIdx: 0, editMode: false, saving: false, pollTimer: null, 
                 archives: [], currentArchiveIndex: -1 };
 
@@ -57,12 +57,43 @@ initTheme();
   function post(action, data) {
     const fd = new FormData();
     fd.append('action', action);
-    fd.append('nonce',  NONCE); // Kept for any legacy endpoints
-    fd.append('security', NONCE); // Added for the new secure authentication endpoints
+    fd.append('nonce',  NONCE);
     for (const [k, v] of Object.entries(data || {})) fd.append(k, v);
-    return fetch(AJAX, { method: 'POST', body: fd })
+    return fetch(AJAX, { method: 'POST', body: fd, credentials: 'same-origin' })
       .then(r => r.json())
-      .then(r => { if (!r.success) throw new Error(r.data?.message || 'Server error'); return r.data; });
+      .then(r => {
+        if (r.success) return r.data;
+        const err = new Error(r.data?.message || 'Server error');
+        err.code = r.data?.code || '';
+        // The page's security token expired (e.g. the app stayed open for a day): reload once to get a fresh one.
+        if (err.code === 'bad_nonce' && !sessionStorageGet('sscc-reloaded')) {
+          sessionStorageSet('sscc-reloaded', '1');
+          window.location.reload();
+        }
+        throw err;
+      });
+  }
+
+  function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function sessionStorageSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  try { sessionStorage.removeItem('sscc-reloaded'); } catch (e) {}
+
+  const isAdmin = () => (state.family?.role || cfg.family?.role) === 'admin';
+
+  // ── Write queue ───────────────────────────────────────────────────────────
+  // Writes run one at a time so each one carries the latest `rev`, and polling
+  // waits while any write is pending, so a reload can't wipe out an unsaved edit.
+  let writeChain = Promise.resolve();
+  let pendingWrites = 0;
+  function queueWrite(fn) {
+    pendingWrites++;
+    const p = writeChain.then(fn);
+    writeChain = p.catch(() => {}).then(() => { pendingWrites--; });
+    return p;
+  }
+  function onWriteError(e) {
+    showMsg(e.message, true);
+    if (e.code === 'conflict') { clearTimeout(saveTimer); saveTimer = null; forceReload(); }
   }
 
   function fmtWeek(w) {
@@ -113,7 +144,7 @@ initTheme();
         </div>
         <div id="tab-create" class="sscc-tab-panel">
           <label>Family Name <input id="cf-name" type="text" placeholder="e.g. The Russells" maxlength="60"></label>
-          <label>Family Password <input id="cf-pass" type="password" placeholder="Min 4 characters" minlength="4"></label>
+          <label>Family Password <input id="cf-pass" type="password" placeholder="Min 8 characters" minlength="8"></label>
           <label>Confirm Password <input id="cf-pass2" type="password" placeholder="Repeat password"></label>
           <button class="sscc-btn" id="btn-create">Create Family ⭐</button>
         </div>
@@ -137,7 +168,7 @@ initTheme();
 
     el('btn-create').onclick = () => {
       const name = el('cf-name').value.trim(), pass = el('cf-pass').value, pass2 = el('cf-pass2').value;
-      if (!name || pass.length < 4) return showMsg('Name required; password ≥ 4 chars.', true);
+      if (!name || pass.length < 8) return showMsg('Name required; password must be 8+ characters.', true);
       if (pass !== pass2) return showMsg('Passwords do not match.', true);
       el('btn-create').disabled = true;
       post('sscc_create_family', { family_name: name, family_pass: pass }).then(d => { state.family = d.family; loadAndRender(); }).catch(e => { showMsg(e.message, true); el('btn-create').disabled = false; });
@@ -160,7 +191,7 @@ initTheme();
         state.weekOf    = d.weekOf;
         state.kids      = d.kids || [];
         state.defaults  = d.defaults || [];
-        state.updatedAt = d.updatedAt;
+        state.rev       = d.rev;
         state.family    = d.family || state.family;
         state.currentArchiveIndex = -1; // Force Live Mode
         if (state.activeKidIdx >= state.kids.length) state.activeKidIdx = 0;
@@ -174,14 +205,25 @@ initTheme();
     clearInterval(state.pollTimer);
     state.pollTimer = setInterval(() => {
       if (state.currentArchiveIndex !== -1) return; // Prevent live-sync overwriting an open archive
-      post('sscc_poll', { last_updated: state.updatedAt || '' }).then(d => { if (d.changed) { state.updatedAt = d.updatedAt; silentReload(); } }).catch(() => {});
+      if (pendingWrites > 0 || saveTimer) return; // our own change is still being saved
+      // Don't redraw under someone who is typing in an edit field.
+      const focused = document.activeElement;
+      if (focused && app()?.contains(focused) && /^(INPUT|SELECT|TEXTAREA)$/.test(focused.tagName)) return;
+      post('sscc_poll', { rev: state.rev }).then(d => { if (d.changed) silentReload(); }).catch(() => {});
     }, POLL);
   }
 
   function silentReload() {
     if (state.currentArchiveIndex !== -1) return;
+    if (pendingWrites > 0 || saveTimer) return;
+    forceReload();
+  }
+
+  function forceReload() {
+    if (state.currentArchiveIndex !== -1) return;
     post('sscc_get_state', {}).then(d => {
-        state.weekOf = d.weekOf; state.kids = d.kids || []; state.defaults = d.defaults || []; state.updatedAt = d.updatedAt;
+        state.weekOf = d.weekOf; state.kids = d.kids || []; state.defaults = d.defaults || []; state.rev = d.rev;
+        state.family = d.family || state.family;
         if (state.activeKidIdx >= state.kids.length) state.activeKidIdx = 0;
         renderChart();
       }).catch(() => {});
@@ -195,13 +237,17 @@ initTheme();
   }
 
   function saveChart() {
+    saveTimer = null;
     if (state.currentArchiveIndex !== -1) {
         // Save edits directly to the historical archive
         const archiveId = state.archives[state.currentArchiveIndex].id;
-        post('sscc_update_archive', { archive_id: archiveId, kids: JSON.stringify(state.kids) }).catch(e => showMsg('Archive save failed: ' + e.message, true));
+        const kids = JSON.stringify(state.kids);
+        queueWrite(() => post('sscc_update_archive', { archive_id: archiveId, kids })).catch(e => showMsg('Archive save failed: ' + e.message, true));
     } else {
-        // Save to live chart
-        post('sscc_save_chart', { kids: JSON.stringify(state.kids) }).then(d => { state.updatedAt = d.updatedAt; }).catch(e => showMsg('Save failed: ' + e.message, true));
+        // Save to live chart. base_rev lets the server refuse the save if someone else changed the chart meanwhile.
+        queueWrite(() => post('sscc_save_chart', { kids: JSON.stringify(state.kids), base_rev: state.rev }))
+          .then(d => { state.rev = d.rev; })
+          .catch(onWriteError);
     }
   }
 
@@ -237,9 +283,9 @@ initTheme();
 
     <div class="sscc-toolbar">
       <button class="sscc-btn-sm" id="btn-install-pwa" style="display:${(deferredPrompt || (isIos() && !isStandalone())) ? 'inline-block' : 'none'}; background:#d97706; color:#fff; border-color:#b45309;">📱 Install App</button>
-      <button class="sscc-btn-sm" id="btn-magic-link">🔗 Invite Link</button>
-      
-      ${isLive ? `
+      ${isAdmin() ? '<button class="sscc-btn-sm" id="btn-magic-link">🔗 Invite Link</button>' : ''}
+
+      ${isLive && isAdmin() ? `
           <button class="sscc-btn-sm" id="btn-archive">🗄 Archive & New Week</button>
           <button class="sscc-btn-sm" id="btn-defaults">⚙ Edit Settings</button>
       ` : ''}
@@ -254,9 +300,9 @@ initTheme();
     ${!isLive ? `
       <div class="sscc-nav-bar" style="background:var(--bg-card, #f5f5f5); padding:10px; display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; border-radius:6px; border:1px solid #ccc;">
         <button id="btn-prev-week" class="sscc-btn-sm" ${state.currentArchiveIndex === state.archives.length - 1 ? 'disabled' : ''}>◀ Older Week</button>
-        <span style="font-weight:bold; color:#e11d48;">Editing Past Week</span>
+        <span style="font-weight:bold; color:#e11d48;">${isAdmin() ? 'Editing Past Week' : 'Viewing Past Week'}</span>
         <div>
-          <button id="btn-make-current" class="sscc-btn-sm" style="background:#f59e0b; color:#fff; border-color:#d97706;">Restore as Live Week</button>
+          ${isAdmin() ? `<button id="btn-make-current" class="sscc-btn-sm" style="background:#f59e0b; color:#fff; border-color:#d97706;">Restore as Live Week</button>` : ''}
           <button id="btn-next-week" class="sscc-btn-sm">Newer Week ▶</button>
           <button id="btn-back-live" class="sscc-btn-sm" style="margin-left:10px; background:#10b981; color:#fff; border-color:#059669;">Back to Live</button>
         </div>
@@ -271,9 +317,9 @@ initTheme();
       ${state.kids.map((k,i) => `
         <button class="sscc-kid-tab ${i===state.activeKidIdx?'active':''}" data-idx="${i}">
           ${esc(k.name)}
-          ${state.kids.length > 1 && state.editMode && isLive ? `<span class="sscc-rm-kid" data-kidid="${esc(k.id)}">✕</span>` : ''}
+          ${state.kids.length > 1 && state.editMode && isLive && isAdmin() ? `<span class="sscc-rm-kid" data-kidid="${esc(k.id)}">✕</span>` : ''}
         </button>`).join('')}
-      ${state.editMode && isLive ? '<button class="sscc-kid-tab sscc-add-kid" id="btn-add-kid">+ Add Kid</button>' : ''}
+      ${state.editMode && isLive && isAdmin() ? '<button class="sscc-kid-tab sscc-add-kid" id="btn-add-kid">+ Add Kid</button>' : ''}
     </div>
 
     <div id="sscc-msg" class="sscc-msg"></div>
@@ -300,7 +346,7 @@ initTheme();
     </div>
     
     <div class="sscc-chart-wrap">
-    ${state.editMode && state.kids.length > 0 && isLive ? `
+    ${state.editMode && state.kids.length > 0 && isLive && isAdmin() ? `
       <div class="sscc-edit-kid-name">
         Kid Name: <input class="sscc-kid-name-input" type="text" value="${esc(kid.name)}" maxlength="40">
       </div>` : ''}
@@ -365,7 +411,7 @@ initTheme();
                 <input type="checkbox" class="sscc-task-paid" data-ci="${ci}" data-ti="${ti}" ${task.isPaid?'checked':''}>
                 Paid
               </label>
-              ${task.isPaid ? `<input class="sscc-task-amount" type="number" step="0.01" min="0" data-ci="${ci}" data-ti="${ti}" value="${task.amount||0}" style="width:55px">
+              ${task.isPaid ? `<input class="sscc-task-amount" type="number" step="0.01" min="0" data-ci="${ci}" data-ti="${ti}" value="${esc(Number(task.amount)||0)}" style="width:55px">
                 <select class="sscc-task-unit" data-ci="${ci}" data-ti="${ti}">
                   <option ${task.unit==='day'?'selected':''}>day</option>
                   <option ${task.unit==='flat'?'selected':''}>flat</option>
@@ -386,7 +432,7 @@ initTheme();
       <td class="sscc-task-name">${taskNameCell}</td>
       ${DAYS.map(d => `
         <td class="sscc-check-cell">
-          <button class="sscc-check ${checks[d]?'checked':''}" data-ci="${ci}" data-ti="${ti}" data-day="${d}" ${state.editMode?'disabled':''}>
+          <button class="sscc-check ${checks[d]?'checked':''}" data-ci="${ci}" data-ti="${ti}" data-day="${d}" ${(state.editMode || (state.currentArchiveIndex !== -1 && !isAdmin()))?'disabled':''}>
             ${checks[d]?'✓':''}
           </button>
         </td>`).join('')}
@@ -443,7 +489,7 @@ initTheme();
         btnMakeCurrent.onclick = () => {
             if (!confirm('Make this archived week the active live chart? This will overwrite your current live week.')) return;
             const archiveId = state.archives[state.currentArchiveIndex].id;
-            post('sscc_make_current', { archive_id: archiveId })
+            queueWrite(() => post('sscc_make_current', { archive_id: archiveId }))
                 .then(() => { state.currentArchiveIndex = -1; loadAndRender(); showMsg('Week restored successfully!'); })
                 .catch(e => showMsg(e.message, true));
         };
@@ -481,7 +527,7 @@ initTheme();
       btn.onclick = e => {
         e.stopPropagation();
         if (!confirm('Remove this kid and all their data?')) return;
-        post('sscc_remove_kid', { kid_id: btn.dataset.kidid }).then(d => { state.kids = d.kids; state.activeKidIdx = 0; renderChart(); }).catch(e => showMsg(e.message, true));
+        queueWrite(() => post('sscc_remove_kid', { kid_id: btn.dataset.kidid })).then(d => { state.kids = d.kids; state.rev = d.rev; state.activeKidIdx = 0; renderChart(); }).catch(onWriteError);
       };
     });
 
@@ -489,14 +535,14 @@ initTheme();
     if (addKid) addKid.onclick = () => {
       const name = prompt('Kid name:', 'Kid ' + (state.kids.length + 1));
       if (!name) return;
-      post('sscc_add_kid', { kid_name: name }).then(d => { state.kids = d.kids; state.activeKidIdx = state.kids.length - 1; renderChart(); }).catch(e => showMsg(e.message, true));
+      queueWrite(() => post('sscc_add_kid', { kid_name: name })).then(d => { state.kids = d.kids; state.rev = d.rev; state.activeKidIdx = state.kids.length - 1; renderChart(); }).catch(onWriteError);
     };
 
     const kidInput = app().querySelector('.sscc-kid-name-input');
     if (kidInput) kidInput.onchange = () => {
       const kid = state.kids[state.activeKidIdx];
       if (!kid || !kidInput.value.trim()) return;
-      post('sscc_rename_kid', { kid_id: kid.id, kid_name: kidInput.value.trim() }).then(d => { state.kids = d.kids; renderChart(); }).catch(e => showMsg(e.message, true));
+      queueWrite(() => post('sscc_rename_kid', { kid_id: kid.id, kid_name: kidInput.value.trim() })).then(d => { state.kids = d.kids; state.rev = d.rev; renderChart(); }).catch(onWriteError);
     };
 
     // Task Editing (Personal Only)
@@ -584,7 +630,16 @@ initTheme();
         task.checks[day] = !task.checks[day];
         btn.classList.toggle('checked', task.checks[day]);
         btn.textContent = task.checks[day] ? '✓' : '';
-        scheduleSave(); // Context-aware: saves to live OR archive
+        if (state.currentArchiveIndex !== -1) {
+          scheduleSave(); // past week: save the archive copy
+        } else {
+          // Live week: send just this box, so ticks from two devices never overwrite each other.
+          const kid = state.kids[state.activeKidIdx];
+          const value = task.checks[day] ? '1' : '0';
+          queueWrite(() => post('sscc_toggle_check', { kid_id: kid.id, task_id: task.id, day, value }))
+            .then(d => { state.rev = d.rev; })
+            .catch(onWriteError);
+        }
         
         const earn = app().querySelector('.sscc-earnings-total');
         if (earn) {
@@ -681,16 +736,19 @@ initTheme();
   function handleArchive() {
     if (!confirm('Archive this week and start a new one?\n\nThe new week will apply your current Global Settings, but keep all custom personal tasks for each kid.')) return;
     
-    post('sscc_archive_week', {}) // No longer needs useDefaults parameter, it's automatic
+    const btn = el('btn-archive');
+    if (btn) btn.disabled = true; // no double taps
+    queueWrite(() => post('sscc_archive_week', { week_of: state.weekOf }))
       .then(d => {
         state.weekOf = d.newWeekOf;
         state.kids   = d.kids;
+        state.rev    = d.rev;
         state.activeKidIdx = 0;
         showMsg('Week archived! New week starting ' + fmtWeek(d.newWeekOf));
         
         post('sscc_get_archives', {}).then(a => { state.archives = a.archives || []; renderChart(); }).catch(() => renderChart());
       })
-      .catch(e => showMsg(e.message, true));
+      .catch(e => { if (btn) btn.disabled = false; onWriteError(e); });
   }
 
   // ── Edit Settings / Defaults Modal (Global Shared Template) ─────────────
@@ -732,7 +790,7 @@ initTheme();
 					  <button class="sscc-move-deftask-down sscc-btn-sm" data-ci="${ci}" data-ti="${ti}" style="padding: 2px 6px;" title="Move Down" ${ti === cat.tasks.length - 1 ? 'disabled' : ''}>⬇️</button>
                       <input class="sscc-def-taskname" type="text" data-ci="${ci}" data-ti="${ti}" value="${esc(t.name)}" maxlength="80" style="flex:1; padding:5px;">
                       <label style="white-space:nowrap;"><input type="checkbox" class="sscc-def-taskpaid" data-ci="${ci}" data-ti="${ti}" ${t.isPaid ? 'checked' : ''}> $</label>
-                      <input class="sscc-def-amount" type="number" step="0.01" min="0" data-ci="${ci}" data-ti="${ti}" value="${t.amount || 0}" style="width:60px; padding:5px;">
+                      <input class="sscc-def-amount" type="number" step="0.01" min="0" data-ci="${ci}" data-ti="${ti}" value="${esc(Number(t.amount) || 0)}" style="width:60px; padding:5px;">
                       <select class="sscc-def-unit" data-ci="${ci}" data-ti="${ti}" style="padding:5px;">
                         <option ${t.unit === 'day' ? 'selected' : ''}>day</option>
                         <option ${t.unit === 'flat' ? 'selected' : ''}>flat</option>
@@ -798,17 +856,17 @@ initTheme();
               const msgModal = el('sscc-msg-modal');
               const showModalMsg = (txt, err) => { msgModal.textContent = txt; msgModal.className = 'sscc-msg ' + (err ? 'sscc-msg-err' : 'sscc-msg-ok'); };
 
-              const savePromises = [post('sscc_save_defaults', { defaults: JSON.stringify(defs) })];
+              const savePromises = [queueWrite(() => post('sscc_save_defaults', { defaults: JSON.stringify(defs) }))];
               
               if (newPass.length > 0) {
-                  if (newPass.length < 4) return showModalMsg('Family password must be at least 4 characters.', true);
+                  if (newPass.length < 8) return showModalMsg('Family password must be at least 8 characters.', true);
                   savePromises.push(post('sscc_change_family_password', { new_password: newPass }));
               }
 
               Promise.all(savePromises).then(() => { 
                   showMsg('Global Settings Applied to Live Chart!'); 
                   overlay.remove(); 
-                  silentReload(); // <--- ADD THIS LINE to instantly refresh the UI
+                  forceReload(); // show the merged chart right away
               }).catch(e => showModalMsg(e.message, true));
           };
       }
