@@ -18,9 +18,14 @@ Super Star Chore Chart adds a family chore chart to any page with the `[chore_ch
 * Families with a shared password, plus single-use invite links.
 * A chart per kid with daily checkboxes, paid and unpaid tasks, and weekly earnings.
 * A shared task template, personal tasks per kid, and weekly archives.
-* Live sync between devices, a printable view, dark mode, and an installable home-screen app.
+* Live sync between devices, a printable view, dark mode, and an installable home-screen app that works offline.
+* Kid accounts that see and tick only their own chart.
+* Earnings history with "Paid" marks, so you know what each kid is still owed.
+* Optional automatic archiving every Monday morning.
 
-Family roles: whoever creates a family, or joins with the family password, is a family admin (parent). People who join through an invite link are members: they can tick boxes and edit personal tasks, but can't change the template, kids, archives, invites or the family password.
+A full user guide with screenshots is in docs/USER_GUIDE.md.
+
+Family roles: whoever creates a family, or joins with the family password, is a family admin (parent). People who join through an invite link are members: they can tick boxes and edit personal tasks, but can't change the template, kids, archives, invites or the family password. Admins can change roles, link a member to one kid as a kid account, and remove members under Edit Settings.
 
 == Installation ==
 
@@ -38,15 +43,42 @@ No. They create an account with their email on the chart page.
 
 = How do I make another parent an admin? =
 
-Have them join with the family password, or assign them as "Parent (admin)" under Settings → Chore Chart.
+In the app, open Edit Settings and set their role to "Admin (parent)". You can also have them join with the family password, or assign them under Settings → Chore Chart.
+
+= Can my child have their own login? =
+
+Yes. Send them an invite link, then in Edit Settings → Family members pick their name under "Kid account for". They will see and tick only their own chart.
+
+= Why didn't the week archive itself on Monday? =
+
+Auto-archive is off by default; turn it on in Edit Settings. It runs on WP-Cron, which needs a site visit to trigger; on quiet sites set up a real cron job for wp-cron.php.
 
 = Is data removed when I delete the plugin? =
 
 Only if you tick "Delete all families, app users and chart history when the plugin is deleted" under Settings → Chore Chart.
 
+== Screenshots ==
+
+1. A kid's chart with paid and unpaid tasks and weekly earnings.
+2. Edit mode: personal tasks, reordering and kid names.
+3. Family settings: password, auto-archive, members and kid accounts.
+4. Earnings history with Paid marks.
+5. A kid account on a phone.
+6. Settings → Chore Chart in WordPress admin.
+
 == Changelog ==
 
 = 2.5.0 =
+* New: kid accounts. Link a member to one kid and they see and tick only that kid's chart.
+* New: Family members panel in Edit Settings to change roles, link kid accounts and remove members.
+* New: Earnings history with per-kid earned, paid out and still owed, and Paid marks per week.
+* New: optional automatic archiving early every Monday morning.
+* New: the installed app opens offline and shows the last saved chart.
+* New: guests who joined by invite link can add their email to keep their account.
+* New: in-app dialogs replace browser pop-ups; login and reset forms submit with Enter; dark mode on the login screens; pinch-to-zoom allowed.
+* New: home-screen icons in all required sizes; the service worker now covers the whole chart page.
+* New: user guide with screenshots (docs/USER_GUIDE.md).
+* Faster: ticking a box saves only that box; past weeks load on demand.
 * Security: the page no longer exposes the user's password hash or reset token.
 * Security: limits on failed logins, family joins, registrations and reset requests. New family passwords need 8+ characters.
 * Security: login cookies expire, are signed with the password hash (a password change signs out other devices) and use SameSite=Lax. Everyone is asked to log in once after updating.
