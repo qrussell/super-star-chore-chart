@@ -1,4 +1,5 @@
 <?php
+if ( ! defined( "ABSPATH" ) ) exit; // only runs under tests/bootstrap.php
 use PHPUnit\Framework\TestCase;
 
 final class ChartTest extends TestCase {
