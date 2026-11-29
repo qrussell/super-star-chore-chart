@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Super Star Chore Chart: a family chore chart for WordPress</title>
+  <meta name="description" content="A free WordPress plugin that gives your family a shared, live-syncing chore chart with paid gigs, weekly earnings, kid accounts and an installable phone app.">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Super Star Chore Chart">
+  <meta property="og:description" content="A family chore chart that lives on your WordPress site. Tick chores, track allowance, sync every device.">
+  <meta property="og:image" content="site/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="site/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site/style.css">
+  <script>
+    // Apply the saved theme before first paint to avoid a flash.
+    try { var t = localStorage.getItem('sscc-site-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav" id="top">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top"><span class="brand-star" aria-hidden="true">⭐</span> Super Star <span class="brand-sub">Chore Chart</span></a>
+      <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">☰</button>
+      <nav id="nav-links" class="nav-links" aria-label="Main">
+        <a href="#demo">Try it</a>
+        <a href="#features">Features</a>
+        <a href="#screens">Screenshots</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md">User guide</a>
+        <button class="theme-btn" type="button" aria-label="Switch light or dark mode" title="Light / dark">
+          <span class="sun" aria-hidden="true">☀️</span><span class="moon" aria-hidden="true">🌙</span>
+        </button>
+        <a class="btn btn-small btn-dark" href="https://github.com/qrussell/super-star-chore-chart">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="sky" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="pill">WordPress plugin · <span data-version>v2.5.0</span></span>
+          <h1>Chores done.<br><span class="shine">Stars earned.</span></h1>
+          <p class="lede">A family chore chart that lives on your own WordPress site. Kids tick off chores from any phone, parents set paid gigs, and everyone sees the same chart within seconds.</p>
+          <div class="cta-row">
+            <a class="btn btn-gold" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>⬇ Download the plugin</a>
+            <a class="btn btn-ghost" href="#demo">Try the demo ↓</a>
+          </div>
+          <ul class="facts">
+            <li>Free &amp; open source</li>
+            <li>WordPress 6.4+</li>
+            <li>PHP 7.4+</li>
+            <li>No app store needed</li>
+          </ul>
+        </div>
+        <div class="hero-art">
+          <img src="site/hero.webp" width="500" height="500" alt="Super Star Chore Chart artwork: happy kids, a smiling star and a chore chart full of ticks">
+          <span class="float f1" aria-hidden="true">⭐</span>
+          <span class="float f2" aria-hidden="true">✨</span>
+          <span class="float f3" aria-hidden="true">🌟</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section class="section" id="demo">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2>Give it a try</h2>
+          <p>This is a working copy of the chart. Tick a few boxes and watch the earnings add up. It runs in your browser only, so nothing is saved.</p>
+        </div>
+
+        <div class="demo reveal" id="demo-app">
+          <div class="demo-top">
+            <div>
+              <div class="demo-title">⭐ Super Star Chore Chart</div>
+              <div class="demo-week">Week of <strong data-week></strong> · Hi, Mom</div>
+            </div>
+            <span class="family-chip">The Russells</span>
+          </div>
+
+          <div class="demo-toolbar" role="toolbar" aria-label="Demo actions">
+            <button type="button" class="tool" data-act="archive">🗄 Archive &amp; New Week</button>
+            <button type="button" class="tool" data-act="earnings" aria-expanded="false">💰 Earnings</button>
+            <button type="button" class="tool" data-act="reset">↺ Reset demo</button>
+            <label class="role-switch">View as
+              <select data-role>
+                <option value="admin">Parent (admin)</option>
+                <option value="kid">Noah's kid account</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="demo-tabs" role="tablist" aria-label="Kids"></div>
+
+          <div class="demo-earnings" hidden>
+            <h3>Earnings history</h3>
+            <div class="earn-cards"></div>
+            <p class="earn-note">Archive a week to add it here, then tick <strong>Paid</strong> once you've paid out.</p>
+            <table class="earn-table"><thead></thead><tbody></tbody></table>
+          </div>
+
+          <div class="chart" role="grid" aria-label="Chore chart"></div>
+
+          <div class="demo-total">
+            <span>Weekly earnings for <strong data-kidname></strong></span>
+            <span class="money" data-total>$0.00</span>
+          </div>
+          <div class="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section alt" id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2>Built for real family life</h2>
+          <p>Everything a busy household needs, with nothing to install from an app store and no WordPress accounts to hand out.</p>
+        </div>
+        <div class="cards">
+          <article class="card reveal"><span class="ico">🔄</span><h3>Live sync</h3><p>Tick a box on one phone and it appears on every other screen in a few seconds. Simultaneous edits are caught, never silently lost.</p></article>
+          <article class="card reveal"><span class="ico">💲</span><h3>Paid gigs &amp; team duties</h3><p>Mix unpaid chores with paid ones, priced per day or as a flat weekly rate. Totals and weekly earnings add up on their own.</p></article>
+          <article class="card reveal"><span class="ico">🧒</span><h3>Kid accounts <em class="new">New</em></h3><p>Link a family member to one kid. They see and tick only their own chart, on their own tablet or phone.</p></article>
+          <article class="card reveal"><span class="ico">💰</span><h3>Earnings history <em class="new">New</em></h3><p>See what each kid earned, what you've paid out and what's still owed. Tick <strong>Paid</strong> as you settle up.</p></article>
+          <article class="card reveal"><span class="ico">🗓</span><h3>Auto-archive <em class="new">New</em></h3><p>Close the week and start a fresh one every Monday morning, automatically. Or press the button yourself.</p></article>
+          <article class="card reveal"><span class="ico">🕒</span><h3>Editable past weeks</h3><p>Browse old weeks, fix a forgotten tick, or restore a past week as the live one. Nothing is ever thrown away.</p></article>
+          <article class="card reveal"><span class="ico">🧩</span><h3>Shared + personal tasks</h3><p>One family template for everyone, plus personal tasks for each kid, like "Feed the lizard". Template changes keep this week's ticks.</p></article>
+          <article class="card reveal"><span class="ico">🔗</span><h3>Invite links</h3><p>Text a single-use link to a spouse, grandparent or kid. It expires after 7 days. Guests can add an email later.</p></article>
+          <article class="card reveal"><span class="ico">📱</span><h3>A real phone app</h3><p>Install it on iPhone or Android from the browser. It opens full screen and still shows the last chart when you're offline.</p></article>
+          <article class="card reveal"><span class="ico">🌙</span><h3>Dark mode &amp; print</h3><p>Follows your device's light or dark setting, with a toggle. Print a clean black-and-white chart for the fridge.</p></article>
+          <article class="card reveal"><span class="ico">🔐</span><h3>Secure by design</h3><p>Signed, expiring login cookies, throttled logins and single-use reset links. Family members never touch your WordPress dashboard.</p></article>
+          <article class="card reveal"><span class="ico">🏠</span><h3>Your site, your data</h3><p>It all runs on your own WordPress install. No subscriptions, no third-party service, no tracking.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2>Up and running in five minutes</h2>
+        </div>
+        <ol class="steps">
+          <li class="reveal"><span class="num">1</span><div><h3>Install the plugin</h3><p>Upload the ZIP in WordPress. A <code>/chore-chart/</code> page is created for you.</p></div></li>
+          <li class="reveal"><span class="num">2</span><div><h3>Create your family</h3><p>Sign up with an email, then pick a family name and password. You're the admin.</p></div></li>
+          <li class="reveal"><span class="num">3</span><div><h3>Set up the chores</h3><p>Edit the task template: categories, chores, and what the paid gigs earn.</p></div></li>
+          <li class="reveal"><span class="num">4</span><div><h3>Invite everyone</h3><p>Send invite links. Turn kids into kid accounts so they see only their own chart.</p></div></li>
+          <li class="reveal"><span class="num">5</span><div><h3>Tick, archive, pay out</h3><p>Kids tick chores all week. On Monday the week archives and you tick <strong>Paid</strong>.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- SCREENSHOTS -->
+    <section class="section alt" id="screens">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <h2>See it in action</h2>
+          <p>Real screenshots from version 2.5. Tap any picture to enlarge it.</p>
+        </div>
+        <div class="shot-tabs" role="tablist" aria-label="Screenshot groups">
+          <button role="tab" aria-selected="true" data-group="desktop">On the computer</button>
+          <button role="tab" aria-selected="false" data-group="phone">On the phone</button>
+          <button role="tab" aria-selected="false" data-group="parents">For parents</button>
+        </div>
+        <div class="shots" data-group="desktop">
+          <figure><button type="button"><img loading="lazy" src="images/chart.png" alt="The chore chart for one kid with ticks and weekly earnings"></button><figcaption>The weekly chart</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/edit-mode.png" alt="Edit mode with personal-task controls"></button><figcaption>Editing a kid's chores</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/past-week.png" alt="A past week with buttons to move between weeks and restore it"></button><figcaption>Past weeks</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/dark-mode.png" alt="The chart in dark mode"></button><figcaption>Dark mode</figcaption></figure>
+        </div>
+        <div class="shots tall" data-group="phone" hidden>
+          <figure><button type="button"><img loading="lazy" src="images/mobile-chart.png" alt="The chart on a phone, as cards"></button><figcaption>Phone layout</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/kid-account.png" alt="A kid account showing only one kid's chart"></button><figcaption>Kid account</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/offline.png" alt="The offline banner in the installed app"></button><figcaption>Works offline</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/login.png" alt="The login screen"></button><figcaption>Sign in</figcaption></figure>
+        </div>
+        <div class="shots" data-group="parents" hidden>
+          <figure><button type="button"><img loading="lazy" src="images/earnings.png" alt="Earnings history with per-kid totals and Paid tick boxes"></button><figcaption>Earnings &amp; paying out</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/settings.png" alt="Family settings with members and auto-archive"></button><figcaption>Members &amp; auto-archive</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/settings-members.png" alt="The shared task template"></button><figcaption>The task template</figcaption></figure>
+          <figure><button type="button"><img loading="lazy" src="images/wp-admin.png" alt="The Chore Chart settings page in WordPress admin"></button><figcaption>WordPress admin page</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLES -->
+    <section class="section" id="roles">
+      <div class="wrap narrow">
+        <div class="section-head reveal">
+          <h2>Who can do what</h2>
+          <p>Parents run the show. Members help out. Kids tick their own boxes.</p>
+        </div>
+        <div class="role-pick reveal" role="radiogroup" aria-label="Highlight a role">
+          <button type="button" role="radio" aria-checked="true" data-col="1">👩 Parent</button>
+          <button type="button" role="radio" aria-checked="false" data-col="2">🧑 Member</button>
+          <button type="button" role="radio" aria-checked="false" data-col="3">🧒 Kid account</button>
+        </div>
+        <div class="table-wrap reveal">
+          <table class="roles" data-hl="1">
+            <thead><tr><th scope="col">Action</th><th scope="col">Parent</th><th scope="col">Member</th><th scope="col">Kid</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Tick boxes</th><td>✅ all kids</td><td>✅ all kids</td><td>✅ own chart</td></tr>
+              <tr><th scope="row">Add &amp; edit personal tasks</th><td>✅</td><td>✅</td><td>—</td></tr>
+              <tr><th scope="row">Add, rename &amp; remove kids</th><td>✅</td><td>—</td><td>—</td></tr>
+              <tr><th scope="row">Edit the template &amp; settings</th><td>✅</td><td>—</td><td>—</td></tr>
+              <tr><th scope="row">Create invite links</th><td>✅</td><td>—</td><td>—</td></tr>
+              <tr><th scope="row">Archive &amp; restore weeks</th><td>✅</td><td>👀 view</td><td>👀 view</td></tr>
+              <tr><th scope="row">See earnings</th><td>✅</td><td>✅</td><td>✅ own</td></tr>
+              <tr><th scope="row">Mark weeks as paid</th><td>✅</td><td>—</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALL -->
+    <section class="section alt" id="install">
+      <div class="wrap install-grid">
+        <div class="reveal">
+          <h2>Install on your site</h2>
+          <ol class="plain-steps">
+            <li>Download the latest <strong>super-star-chore-chart.zip</strong> from <a href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>GitHub Releases</a>.</li>
+            <li>In WordPress, go to <strong>Plugins → Add New → Upload Plugin</strong>, upload the ZIP and click <strong>Activate</strong>.</li>
+            <li>Open <strong>/chore-chart/</strong> on your site. Or put the shortcode on any page:
+              <span class="code-line"><code>[chore_chart]</code><button type="button" class="copy" data-copy="[chore_chart]">Copy</button></span>
+            </li>
+            <li>Set <strong>Settings → Permalinks</strong> to <em>Post name</em> so invite and reset links work.</li>
+          </ol>
+          <p class="muted">Updates show up in your WordPress dashboard like any other plugin. Site options live under <strong>Settings → Chore Chart</strong>.</p>
+        </div>
+        <aside class="req-card reveal">
+          <h3>Requirements</h3>
+          <ul>
+            <li><span>WordPress</span><strong>6.4 or later</strong></li>
+            <li><span>PHP</span><strong>7.4 or later</strong></li>
+            <li><span>Email</span><strong>wp_mail or SMTP plugin</strong></li>
+            <li><span>Licence</span><strong>GPLv2 or later</strong></li>
+            <li><span>Latest version</span><strong data-version>v2.5.0</strong></li>
+          </ul>
+          <a class="btn btn-gold btn-block" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>⬇ Download</a>
+          <a class="btn btn-ghost btn-block" href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md">📖 Read the user guide</a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="wrap narrow">
+        <div class="section-head reveal"><h2>Questions</h2></div>
+        <div class="faq reveal">
+          <details><summary>Do my kids need WordPress accounts?</summary><p>No. The chore chart has its own sign-in, completely separate from WordPress users. Family members never see your WordPress dashboard.</p></details>
+          <details><summary>Is there an app to download?</summary><p>No app store needed. Open the chart in Safari or Chrome and tap <strong>📱 Install App</strong>. On iPhone, use Share → <strong>Add to Home Screen</strong>. It opens full screen like any other app.</p></details>
+          <details><summary>Can kids cheat and tick each other's chores?</summary><p>Not with kid accounts. A kid account sees only its own chart and can't change tasks, settings or other kids' boxes.</p></details>
+          <details><summary>What happens at the end of the week?</summary><p>A parent taps <strong>Archive &amp; New Week</strong>, or turns on auto-archive so it happens every Monday morning. The finished week is saved with its earnings and a fresh week starts.</p></details>
+          <details><summary>Does it work without internet?</summary><p>The installed app opens offline and shows the last chart saved on that device. Ticking pauses until you're back online.</p></details>
+          <details><summary>Can I use it for a classroom or a team?</summary><p>Yes. "Kids" are just people with charts, so it works for classroom jobs, team rotas or a shared flat too.</p></details>
+          <details><summary>Does it cost anything?</summary><p>No. It's free and open source under the GPL. It runs on the WordPress site you already have.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-band">
+      <div class="wrap cta-inner reveal">
+        <h2>Ready to make chores a little more fun?</h2>
+        <div class="cta-row">
+          <a class="btn btn-gold" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>⬇ Download <span data-version>v2.5.0</span></a>
+          <a class="btn btn-light" href="https://github.com/qrussell/super-star-chore-chart">★ Star on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap foot-inner">
+      <div>
+        <div class="brand"><span aria-hidden="true">⭐</span> Super Star Chore Chart</div>
+        <p class="muted">Made with ❤️ by Quentin Russell to help families build responsibility and teamwork. Open source under the GPLv2 or later.</p>
+      </div>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="https://github.com/qrussell/super-star-chore-chart">Source code</a>
+        <a href="https://github.com/qrussell/super-star-chore-chart/releases">Releases</a>
+        <a href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md">User guide</a>
+        <a href="https://github.com/qrussell/super-star-chore-chart/issues">Report an issue</a>
+        <a href="https://cielocloud.org/plugins/chorechart/">Cielo Cloud Plugins</a>
+      </nav>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" aria-label="Screenshot">
+    <button type="button" class="lb-close" aria-label="Close">✕</button>
+    <img alt="">
+    <p class="lb-cap"></p>
+  </dialog>
+
+  <canvas class="confetti" aria-hidden="true"></canvas>
+  <script src="site/app.js" defer></script>
+</body>
+</html>

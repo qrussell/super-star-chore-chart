@@ -9,6 +9,7 @@ With recent updates, it now functions as a **standalone Progressive Web App (PWA
 
 ![The chore chart on a desktop browser](docs/images/chart.png)
 
+🌐 **Website & live demo: [qrussell.github.io/super-star-chore-chart](https://qrussell.github.io/super-star-chore-chart/)**  
 📖 **New to the app? Read the [User Guide](docs/USER_GUIDE.md).**
 
 ---
@@ -115,6 +116,7 @@ super-star-chore-chart/
 │   └── settings.php            # WP Admin dashboard settings
 ├── docs/
 │   ├── USER_GUIDE.md           # User guide
+│   ├── index.html, site/       # Project website (GitHub Pages, see WEBSITE.md)
 │   └── images/                 # Screenshots
 ├── tests/                      # PHPUnit tests (composer install && vendor/bin/phpunit)
 └── uninstall.php               # Optional data removal on delete
