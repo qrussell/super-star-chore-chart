@@ -9,10 +9,14 @@ add_action( 'admin_init', function() {
     register_setting( 'sscc_group', 'sscc_settings', 'sscc_sanitize_opts' );
     add_settings_section( 's1', 'General Configuration', '__return_false', 'sscc-settings' );
     add_settings_field( 'poll_interval', 'Poll interval (seconds)', 'sscc_f_poll', 'sscc-settings', 's1' );
+    add_settings_field( 'delete_on_uninstall', 'Uninstall', 'sscc_f_uninstall', 'sscc-settings', 's1' );
 } );
 
 function sscc_sanitize_opts( $i ) {
-    return [ 'poll_interval' => max( 5, intval( $i['poll_interval'] ?? 15 ) ) ];
+    return [
+        'poll_interval'       => min( 120, max( 5, intval( $i['poll_interval'] ?? 15 ) ) ),
+        'delete_on_uninstall' => ! empty( $i['delete_on_uninstall'] ),
+    ];
 }
 
 function sscc_opt( $k, $d = null ) { $o = get_option( 'sscc_settings', [] ); return $o[$k] ?? $d; }
@@ -22,17 +26,21 @@ function sscc_f_poll() {
     echo '<p class="description">How often browsers check for updates from other family members.</p>';
 }
 
+function sscc_f_uninstall() {
+    echo '<label><input type="checkbox" name="sscc_settings[delete_on_uninstall]" value="1" ' . checked( sscc_opt( 'delete_on_uninstall', false ), true, false ) . '> Delete all families, app users and chart history when the plugin is deleted</label>';
+}
+
 function sscc_settings_page() {
     if ( ! current_user_can('manage_options') ) return;
     global $wpdb;
 
     // ── Process Admin Management Actions ──────────────────────────────────────────
     if ( isset( $_POST['sscc_admin_action'] ) && check_admin_referer( 'sscc_admin_action_nonce' ) ) {
-        $action = sanitize_text_field($_POST['sscc_admin_action']);
+        $action = sanitize_key( wp_unslash( $_POST['sscc_admin_action'] ) );
         
         // Family Actions
         if ( $action === 'delete_family' ) {
-            $fid = intval($_POST['family_id']);
+            $fid = intval( $_POST['family_id'] ?? 0 );
             $wpdb->delete("{$wpdb->prefix}sscc_families",   ['id' => $fid]);
             $wpdb->delete("{$wpdb->prefix}sscc_members",    ['family_id' => $fid]);
             $wpdb->delete("{$wpdb->prefix}sscc_chart_data", ['family_id' => $fid]);
@@ -40,9 +48,9 @@ function sscc_settings_page() {
             echo '<div class="notice notice-success is-dismissible"><p>Family and all associated data deleted successfully.</p></div>';
         }
         elseif ( $action === 'add_family' ) {
-            $fname = sanitize_text_field($_POST['family_name']);
-            $fpass = sanitize_text_field($_POST['family_pass']);
-            if ($fname && strlen($fpass) >= 4) {
+            $fname = sanitize_text_field( wp_unslash( $_POST['family_name'] ?? '' ) );
+            $fpass = sanitize_text_field( wp_unslash( $_POST['family_pass'] ?? '' ) );
+            if ($fname && sscc_is_valid_family_password($fpass)) {
                 $exists = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}sscc_families WHERE family_name = %s", $fname));
                 if ($exists) {
                     echo '<div class="notice notice-error is-dismissible"><p>That family name already exists.</p></div>';
@@ -52,25 +60,19 @@ function sscc_settings_page() {
                         'pass_hash'   => wp_hash_password($fpass),
                         'created_by'  => 0 // 0 indicates it was created by a WordPress Admin
                     ]);
-                    $fid = $wpdb->insert_id;
-                    
-                    // Seed initial chart data
-                    $monday = sscc_monday_of_week();
-                    $kids   = [ [ 'id' => 'kid_' . substr( md5( time() . $fid ), 0, 6 ), 'name' => 'Kid 1', 'categories' => sscc_default_categories() ] ];
-                    sscc_set_chart_data( $fid, 'week_of',  $monday, 0 );
-                    sscc_set_chart_data( $fid, 'kids',     $kids,   0 );
-                    sscc_set_chart_data( $fid, 'defaults', sscc_default_categories(), 0 );
+                    // Seed initial chart data (kid cloned from the same template as the defaults)
+                    sscc_seed_family( (int) $wpdb->insert_id, 0 );
                     echo '<div class="notice notice-success is-dismissible"><p>Family created successfully.</p></div>';
                 }
             } else {
-                echo '<div class="notice notice-error is-dismissible"><p>Family name is required and password must be at least 4 characters.</p></div>';
+                echo '<div class="notice notice-error is-dismissible"><p>Family name is required and password must be at least 8 characters.</p></div>';
             }
         }
         
         // User Actions
         elseif ( $action === 'add_user' ) {
-            $email = sanitize_email($_POST['user_email']);
-            $pass  = wp_unslash($_POST['user_pass']);
+            $email = sanitize_email( wp_unslash( $_POST['user_email'] ?? '' ) );
+            $pass  = (string) wp_unslash( $_POST['user_pass'] ?? '' );
             if ( is_email($email) && strlen($pass) >= 6 ) {
                 $exists = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$wpdb->prefix}sscc_users WHERE email = %s", $email));
                 if ($exists) {
@@ -87,29 +89,35 @@ function sscc_settings_page() {
             }
         }
         elseif ( $action === 'delete_user' ) {
-            $uid = intval($_POST['user_id']);
+            $uid = intval( $_POST['user_id'] ?? 0 );
+            $fam = sscc_get_user_family( $uid );
             $wpdb->delete("{$wpdb->prefix}sscc_users", ['id' => $uid]);
             $wpdb->delete("{$wpdb->prefix}sscc_members", ['user_id' => $uid]);
+            if ( $fam ) sscc_ensure_family_admin( $fam['id'] );
             echo '<div class="notice notice-success is-dismissible"><p>User deleted successfully.</p></div>';
         }
         
         // Assignment Actions
         elseif ( $action === 'remove_user' ) {
-            $fid = intval($_POST['family_id']);
-            $uid = intval($_POST['user_id']);
+            $fid = intval( $_POST['family_id'] ?? 0 );
+            $uid = intval( $_POST['user_id'] ?? 0 );
             $wpdb->delete("{$wpdb->prefix}sscc_members", ['family_id' => $fid, 'user_id' => $uid]);
+            sscc_ensure_family_admin( $fid );
             echo '<div class="notice notice-success is-dismissible"><p>User removed from family.</p></div>';
         }
         elseif ( $action === 'assign_user' ) {
-            $fid = intval($_POST['family_id']);
-            $uid = intval($_POST['user_id']);
+            $fid  = intval( $_POST['family_id'] ?? 0 );
+            $uid  = intval( $_POST['user_id'] ?? 0 );
+            $role = ( ( $_POST['role'] ?? '' ) === 'member' ) ? 'member' : 'admin';
             if ($fid && $uid) {
                 // Ensure the isolated app user is only assigned to one family
-                $wpdb->delete("{$wpdb->prefix}sscc_members", ['user_id' => $uid]); 
+                $old = sscc_get_user_family( $uid );
+                $wpdb->delete("{$wpdb->prefix}sscc_members", ['user_id' => $uid]);
+                if ( $old ) sscc_ensure_family_admin( $old['id'] );
                 $wpdb->insert("{$wpdb->prefix}sscc_members", [
                     'family_id' => $fid,
                     'user_id' => $uid,
-                    'role' => 'member'
+                    'role' => $role
                 ]);
                 echo '<div class="notice notice-success is-dismissible"><p>App User successfully assigned to family.</p></div>';
             }
@@ -118,21 +126,21 @@ function sscc_settings_page() {
 
     // ── Fetch Display Data ────────────────────────────────────────────────────────
     $page = get_page_by_path('chore-chart');
-    $families = $wpdb->get_results( "SELECT * FROM {$wpdb->prefix}sscc_families ORDER BY family_name" );
+    $families = $wpdb->get_results( "SELECT id, family_name, created_at FROM {$wpdb->prefix}sscc_families ORDER BY family_name" );
     
     // Group members by their family ID by querying the custom sscc_users table
     $members_by_family = [];
-    $members_query = $wpdb->get_results("SELECT m.family_id, m.user_id, u.email FROM {$wpdb->prefix}sscc_members m JOIN {$wpdb->prefix}sscc_users u ON m.user_id = u.id");
+    $members_query = $wpdb->get_results("SELECT m.family_id, m.user_id, m.role, u.email FROM {$wpdb->prefix}sscc_members m JOIN {$wpdb->prefix}sscc_users u ON m.user_id = u.id");
     foreach ($members_query as $mq) {
         $members_by_family[$mq->family_id][] = $mq;
     }
 
     // Fetch Custom App Users
-    $all_app_users = $wpdb->get_results("SELECT * FROM {$wpdb->prefix}sscc_users ORDER BY created_at DESC");
+    $all_app_users = $wpdb->get_results("SELECT id, email, created_at FROM {$wpdb->prefix}sscc_users ORDER BY created_at DESC");
     ?>
 
     <div class="wrap">
-      <h1>⭐ Super Star Chore Chart v<?php echo SSCC_VERSION; ?></h1>
+      <h1>⭐ Super Star Chore Chart v<?php echo esc_html( SSCC_VERSION ); ?></h1>
       
       <?php if ($page): ?>
       <div class="notice notice-success inline"><p>
@@ -160,7 +168,7 @@ function sscc_settings_page() {
                       <?php wp_nonce_field( 'sscc_admin_action_nonce' ); ?>
                       <input type="hidden" name="sscc_admin_action" value="add_family">
                       <p><input type="text" name="family_name" placeholder="Family Name" required class="regular-text" style="width:100%"></p>
-                      <p><input type="password" name="family_pass" placeholder="Password (Min 4 chars)" required class="regular-text" style="width:100%"></p>
+                      <p><input type="password" name="family_pass" placeholder="Password (Min 8 chars)" minlength="8" required class="regular-text" style="width:100%"></p>
                       <p><button type="submit" class="button button-primary">Create Family</button></p>
                   </form>
               </div>
@@ -197,6 +205,12 @@ function sscc_settings_page() {
                               <?php endforeach; ?>
                           </select>
                       </p>
+                      <p>
+                          <select name="role" style="width: 100%;">
+                              <option value="admin">Parent (admin): manages kids, tasks, archives and invites</option>
+                              <option value="member">Member: ticks boxes and edits personal tasks only</option>
+                          </select>
+                      </p>
                       <p class="description">Note: Users can only belong to one family. Reassigning them will overwrite their previous affiliation.</p>
                       <p><button type="submit" class="button">Assign User</button></p>
                   </form>
@@ -221,14 +235,15 @@ function sscc_settings_page() {
                               <tr>
                                   <td>
                                       <strong><?php echo esc_html($f->family_name); ?></strong><br>
-                                      <span class="description">Created: <?php echo esc_html(date('M j, Y', strtotime($f->created_at))); ?></span>
+                                      <span class="description">Created: <?php echo esc_html( mysql2date( get_option( 'date_format' ), $f->created_at ) ); ?></span>
                                   </td>
                                   <td>
                                       <?php if (isset($members_by_family[$f->id])): ?>
                                           <ul style="margin:0; list-style-type: disc; padding-left: 15px;">
                                               <?php foreach ($members_by_family[$f->id] as $member): ?>
                                                   <li style="margin-bottom: 4px;">
-                                                      <?php echo esc_html($member->email); ?> 
+                                                      <?php echo esc_html($member->email); ?>
+                                                      <span class="description">(<?php echo $member->role === 'admin' ? 'admin' : 'member'; ?>)</span>
                                                       <form method="post" style="display:inline;" onsubmit="return confirm('Remove user from family?');">
                                                           <?php wp_nonce_field( 'sscc_admin_action_nonce' ); ?>
                                                           <input type="hidden" name="sscc_admin_action" value="remove_user">
@@ -273,7 +288,7 @@ function sscc_settings_page() {
                           <?php foreach ($all_app_users as $u): ?>
                               <tr>
                                   <td><strong><?php echo esc_html($u->email); ?></strong></td>
-                                  <td><?php echo esc_html(date('M j, Y', strtotime($u->created_at))); ?></td>
+                                  <td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $u->created_at ) ); ?></td>
                                   <td>
                                       <form method="post" onsubmit="return confirm('WARNING: This will permanently delete this app user. Proceed?');">
                                           <?php wp_nonce_field( 'sscc_admin_action_nonce' ); ?>

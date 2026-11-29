@@ -1,0 +1,6 @@
+# Store text files with LF line endings, whatever the OS that commits them.
+* text=auto eol=lf
+*.png binary
+*.mo binary
+*.pdf binary
+*.zip binary
