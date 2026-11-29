@@ -57,7 +57,15 @@ function sscc_frontend_config() {
         'pollInterval' => max( 5, intval( $opts['poll_interval'] ?? 15 ) ) * 1000,
         'version'      => SSCC_VERSION,
         'pluginUrl'    => SSCC_URL,
+        'isGuest'      => $user ? sscc_is_guest_email( $user['email'] ) : false,
+        'swUrl'        => add_query_arg( 'sscc_sw', '1', home_url( '/' ) ),
+        'swScope'      => sscc_site_path(),
     ];
+}
+
+/** Path of the site root, e.g. "/" or "/blog/". */
+function sscc_site_path() {
+    return trailingslashit( (string) ( wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ?: '/' ) );
 }
 
 function sscc_is_chart_page() {
@@ -87,6 +95,7 @@ function sscc_no_cache_chart_page() {
 
 // 5. ACTIVATION HOOK
 register_activation_hook( __FILE__, 'sscc_activate' );
+register_deactivation_hook( __FILE__, function() { wp_clear_scheduled_hook( 'sscc_auto_archive' ); } );
 function sscc_activate() {
     sscc_maybe_upgrade();
 
@@ -126,7 +135,7 @@ function sscc_mobile_web_app_meta() {
     $manifest_url = admin_url( 'admin-ajax.php?action=sscc_manifest' );
     $icon_url     = SSCC_URL . 'assets/icon.png';
     ?>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -136,6 +145,28 @@ function sscc_mobile_web_app_meta() {
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="manifest" href="<?php echo esc_url( $manifest_url ); ?>">
     <?php
+}
+
+// ── Service Worker (served from the site root so it can control the installed app) ──
+add_action( 'init', 'sscc_serve_service_worker', 0 );
+function sscc_serve_service_worker() {
+    if ( ! isset( $_GET['sscc_sw'] ) ) return;
+    $shell = [
+        SSCC_URL . 'assets/app.css?ver=' . SSCC_VERSION,
+        SSCC_URL . 'assets/app.js?ver=' . SSCC_VERSION,
+        SSCC_URL . 'assets/icon-192.png',
+        SSCC_URL . 'assets/icon-512.png',
+    ];
+    $js = strtr( (string) file_get_contents( SSCC_DIR . 'assets/sw.js' ), [
+        '__SSCC_VERSION__'     => SSCC_VERSION,
+        '__SSCC_PLUGIN_PATH__' => (string) wp_parse_url( SSCC_URL, PHP_URL_PATH ),
+        '__SSCC_SHELL__'       => wp_json_encode( array_map( function( $u ) { return (string) wp_parse_url( $u, PHP_URL_PATH ) . ( strpos( $u, '?' ) ? '?' . wp_parse_url( $u, PHP_URL_QUERY ) : '' ); }, $shell ) ),
+    ] );
+    nocache_headers();
+    header( 'Content-Type: application/javascript; charset=utf-8' );
+    header( 'Service-Worker-Allowed: ' . sscc_site_path() );
+    echo $js; // phpcs:ignore WordPress.Security.EscapeOutput -- static file with JSON-encoded values
+    exit;
 }
 
 // ── Pure App iFrame Endpoint ────────────────────────────────────────────────
@@ -154,7 +185,7 @@ function sscc_render_iframe_view() {
     <html lang="en">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>Chore Chart</title>
 
         <meta name="apple-mobile-web-app-capable" content="yes">

@@ -136,4 +136,19 @@ final class ChartTest extends TestCase {
         $this->assertSame( '2026-11-23', sscc_next_week_of( '2026-10-05', '2026-11-23' ) );
         $this->assertSame( '2026-12-07', sscc_next_week_of( '2026-11-30', '2026-11-23' ) );
     }
+
+    public function test_kid_earnings_per_day_flat_and_paid_category() {
+        $kid = [ 'id' => 'k', 'name' => 'A', 'categories' => [
+            [ 'id' => 'c1', 'name' => 'Chores', 'isPaidCat' => false, 'tasks' => [
+                [ 'id' => 't1', 'isPaid' => true,  'amount' => 0.5, 'unit' => 'day',  'checks' => [ 'mon' => true, 'tue' => true, 'wed' => false ] ],
+                [ 'id' => 't2', 'isPaid' => true,  'amount' => 3,   'unit' => 'flat', 'checks' => [ 'fri' => true, 'sat' => true ] ],
+                [ 'id' => 't3', 'isPaid' => false, 'amount' => 9,   'unit' => 'day',  'checks' => [ 'mon' => true ] ],
+            ] ],
+            [ 'id' => 'c2', 'name' => 'Gigs', 'isPaidCat' => true, 'tasks' => [
+                [ 'id' => 't4', 'isPaid' => false, 'amount' => 0.25, 'unit' => 'day', 'checks' => [ 'sun' => true ] ],
+            ] ],
+        ] ];
+        $this->assertSame( 4.25, sscc_kid_earnings( $kid ) );
+        $this->assertSame( [ [ 'kid_id' => 'k', 'name' => 'A', 'total' => 4.25 ] ], sscc_week_earnings( [ $kid, 'junk' ] ) );
+    }
 }

@@ -266,3 +266,35 @@ function sscc_next_week_of( $week_of, $today_monday = null ) {
     $today = $today_monday ?: sscc_monday_of_week();
     return $next > $today ? $next : $today;
 }
+
+// ── Earnings ────────────────────────────────────────────────────────────────
+
+/**
+ * What a kid earned in one week: paid tasks (or tasks in a paid category) pay
+ * their amount per ticked day, or once for a "flat" task with any tick.
+ */
+function sscc_kid_earnings( $kid ) {
+    $total = 0.0;
+    foreach ( $kid['categories'] ?? [] as $cat ) {
+        foreach ( $cat['tasks'] ?? [] as $t ) {
+            if ( empty( $t['isPaid'] ) && empty( $cat['isPaidCat'] ) ) continue;
+            $done   = count( array_filter( (array) ( $t['checks'] ?? [] ) ) );
+            $amount = (float) ( $t['amount'] ?? 0 );
+            $total += ( ( $t['unit'] ?? 'day' ) === 'flat' ) ? ( $done > 0 ? $amount : 0 ) : $done * $amount;
+        }
+    }
+    return round( $total, 2 );
+}
+
+/**
+ * Per-kid earnings for an archived week, stored with the archive so the history
+ * list never has to load every week's full chart.
+ */
+function sscc_week_earnings( $kids ) {
+    $out = [];
+    foreach ( is_array( $kids ) ? $kids : [] as $kid ) {
+        if ( ! is_array( $kid ) || ! isset( $kid['id'] ) ) continue;
+        $out[] = [ 'kid_id' => (string) $kid['id'], 'name' => (string) ( $kid['name'] ?? '' ), 'total' => sscc_kid_earnings( $kid ) ];
+    }
+    return $out;
+}

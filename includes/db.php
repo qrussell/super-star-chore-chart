@@ -2,13 +2,13 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 // Bump when the schema or a data repair changes; sscc_maybe_upgrade() runs on the next request.
-const SSCC_DB_VERSION = '2';
+const SSCC_DB_VERSION = '3';
 
 // ── Family Helper ───────────────────────────────────────────────────────────
 function sscc_get_user_family( $user_id ) {
     global $wpdb;
     $row = $wpdb->get_row( $wpdb->prepare(
-        "SELECT f.id, f.family_name, m.role,
+        "SELECT f.id, f.family_name, m.role, m.kid_id,
          (SELECT COUNT(*) FROM {$wpdb->prefix}sscc_members WHERE family_id = f.id) as member_count
          FROM {$wpdb->prefix}sscc_members m
          JOIN {$wpdb->prefix}sscc_families f ON f.id = m.family_id
@@ -16,7 +16,7 @@ function sscc_get_user_family( $user_id ) {
          ORDER BY m.id ASC LIMIT 1",
         $user_id
     ) );
-    return $row ? [ 'id' => (int) $row->id, 'name' => $row->family_name, 'role' => $row->role, 'member_count' => (int) $row->member_count ] : null;
+    return $row ? [ 'id' => (int) $row->id, 'name' => $row->family_name, 'role' => $row->role, 'kid_id' => $row->kid_id ?: null, 'member_count' => (int) $row->member_count ] : null;
 }
 
 /**
@@ -65,6 +65,7 @@ function sscc_create_tables() {
         family_id bigint(20) UNSIGNED NOT NULL,
         user_id bigint(20) UNSIGNED NOT NULL,
         role varchar(20) NOT NULL DEFAULT 'member',
+        kid_id varchar(40) NULL DEFAULT NULL,
         joined_at datetime DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY  (id),
         UNIQUE KEY family_user (family_id,user_id),
@@ -88,6 +89,8 @@ function sscc_create_tables() {
         family_id bigint(20) UNSIGNED NOT NULL,
         week_of varchar(10) NOT NULL,
         archive_json longtext NOT NULL,
+        earnings_json text NULL,
+        paid_json text NULL,
         archived_by bigint(20) UNSIGNED NOT NULL,
         archived_at datetime DEFAULT CURRENT_TIMESTAMP,
         PRIMARY KEY  (id),
@@ -109,6 +112,7 @@ function sscc_maybe_upgrade() {
     sscc_create_tables();
 
     if ( version_compare( $installed, '2', '<' ) ) sscc_upgrade_data_v2();
+    if ( version_compare( $installed, '3', '<' ) ) sscc_upgrade_data_v3();
 
     update_option( 'sscc_db_version', SSCC_DB_VERSION );
 }
@@ -151,6 +155,18 @@ function sscc_upgrade_data_v2() {
             return sscc_align_kid_to_defaults( $kid, $defs['data'] );
         }, $kids['data'] );
         if ( $fixed !== $kids['data'] ) sscc_set_chart_data( $fid, 'kids', $fixed, 0 );
+    }
+}
+
+/**
+ * v3: store each archived week's per-kid earnings for the earnings history.
+ */
+function sscc_upgrade_data_v3() {
+    global $wpdb;
+    $t    = "{$wpdb->prefix}sscc_archives";
+    $rows = $wpdb->get_results( "SELECT id, archive_json FROM $t WHERE earnings_json IS NULL" );
+    foreach ( $rows as $r ) {
+        $wpdb->update( $t, [ 'earnings_json' => wp_json_encode( sscc_week_earnings( json_decode( $r->archive_json, true ) ) ) ], [ 'id' => (int) $r->id ], [ '%s' ], [ '%d' ] );
     }
 }
 

@@ -1,4 +1,4 @@
-/* Super Star Chore Chart – Stylesheet v2.5.0
+/* Super Star Chore Chart – Stylesheet
    Fully responsive Light/Dark Mode + Print-ready UI
 */
 /* ── Color Variables (Light & Dark Mode) ───────────────────── */
@@ -558,7 +558,7 @@ body {
 /* ── Print ───────────────────────────────────────────────────────────────── */
 @media print {
   #sscc-app { width: 100% !important; margin: 0 !important; padding: 0 !important; font-size: 12px; color: #000; background: #fff !important; }
-  .sscc-toolbar, .sscc-kid-tabs, .sscc-header, .sscc-edit-banner, .sscc-msg, .sscc-add-task-row, .sscc-add-cat-row, .sscc-btn, .sscc-btn-sm, .sscc-rm-kid, .sscc-modal-overlay, .sscc-no-print { display: none !important; }
+  .sscc-toolbar, .sscc-kid-tabs, .sscc-header, .sscc-edit-banner, .sscc-msg, .sscc-offline-banner, .sscc-guest-banner, .sscc-userbar, .sscc-notice, .sscc-nav-bar, .sscc-add-task-row, .sscc-add-cat-row, .sscc-btn, .sscc-btn-sm, .sscc-rm-kid, .sscc-modal-overlay, .sscc-no-print { display: none !important; }
   .sscc-print-only { display: block !important; }
   .sscc-print-header { margin-bottom: 15px; }
   .sscc-table { width: 100%; border-collapse: collapse; page-break-inside: auto; }
@@ -637,3 +637,82 @@ body {
         z-index: 11 !important; 
     }
 }
+
+/* ── App container & login / reset screens (moved from inline styles) ───── */
+.sscc-app-container {
+    width: 100%; max-width: 100%; margin: 40px auto;
+    border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    background: var(--bg-color); color: var(--text-color);
+    overflow-x: auto; overflow-y: clip;
+}
+.sscc-app-container [hidden] { display: none !important; }
+.sscc-notice { padding: 10px 20px; font-weight: 600; font-size: 14px; text-align: center; }
+.sscc-notice-ok  { color: #16a34a; }
+.sscc-notice-err { color: var(--danger-color); }
+.sscc-auth-card {
+    max-width: 400px; margin: 40px auto; padding: 30px;
+    border: 1px solid var(--border-color); border-radius: 10px;
+    background: var(--bg-card); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+}
+.sscc-auth-card h2 { text-align: center; margin-top: 0; }
+.sscc-auth-sub { text-align: center; color: var(--text-muted); margin-bottom: 20px; }
+.sscc-auth-msg { min-height: 1em; color: var(--danger-color); margin-bottom: 10px; font-weight: 600; text-align: center; font-size: 13px; }
+.sscc-auth-msg-ok { color: #16a34a; }
+.sscc-auth-field { display: block; margin-bottom: 14px; font-weight: 600; font-size: 13px; }
+.sscc-auth-field input {
+    width: 100%; box-sizing: border-box; padding: 10px; margin-top: 6px;
+    border: 1px solid var(--border-dark); border-radius: 5px;
+    background: var(--bg-color); color: var(--text-color); font-size: 16px;
+}
+.sscc-auth-actions { display: flex; gap: 10px; margin-top: 6px; }
+.sscc-auth-actions .sscc-btn { flex: 1; }
+.sscc-btn-block { width: 100%; }
+.sscc-auth-link {
+    display: block; margin: 15px auto 0; background: none; border: none; cursor: pointer;
+    font-size: 13px; color: var(--accent-color); text-decoration: underline;
+}
+.sscc-userbar {
+    text-align: right; padding: 10px 20px; font-size: 13px; color: var(--text-muted);
+    background: var(--bg-card); border-bottom: 1px solid var(--border-color);
+}
+.sscc-userbar a { color: #d97706; text-decoration: underline; margin-left: 10px; }
+
+/* ── Banners ─────────────────────────────────────────────────────────────── */
+.sscc-offline-banner, .sscc-guest-banner {
+    margin: 10px 0; padding: 10px 14px; border-radius: 8px; font-size: 14px;
+    border: 1px solid var(--edit-banner-border); background: var(--edit-banner-bg); color: var(--edit-banner-text);
+}
+.sscc-guest-banner .sscc-btn-sm { margin: 0 4px; }
+.sscc-btn-install { background: #d97706; color: #fff; border-color: #b45309; }
+.sscc-theme-toggle { margin-left: 10px; cursor: pointer; }
+
+/* ── In-app dialogs ──────────────────────────────────────────────────────── */
+.sscc-dialog { max-width: 420px; }
+.sscc-dialog-title { font-size: 18px; margin: 0 0 8px; }
+.sscc-dialog-msg { color: var(--text-color); line-height: 1.5; margin: 0 0 10px; }
+.sscc-dialog-field { display: block; font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+.sscc-dialog-field input {
+    width: 100%; box-sizing: border-box; padding: 9px; margin-top: 4px; font-size: 16px;
+    border: 1px solid var(--border-dark); border-radius: 5px; background: var(--bg-color); color: var(--text-color);
+}
+
+/* ── Settings: members & automatic archive ───────────────────────────────── */
+.sscc-settings-box { margin-bottom: 20px; padding: 15px; background: rgba(0,0,0,0.05); border-radius: 8px; }
+.sscc-settings-h { font-size: 16px; margin: 0 0 6px; }
+.sscc-check-label { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.sscc-members-table, .sscc-earn-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sscc-members-table th, .sscc-members-table td,
+.sscc-earn-table th, .sscc-earn-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: middle; }
+.sscc-members-table select { padding: 4px; max-width: 100%; background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-dark); border-radius: 4px; }
+
+/* ── Earnings history ────────────────────────────────────────────────────── */
+.sscc-earnings-modal { max-width: 760px; }
+.sscc-earn-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.sscc-earn-card { border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 12px; background: var(--bg-card); font-size: 13px; }
+.sscc-earn-card > div { display: flex; justify-content: space-between; margin-top: 4px; }
+.sscc-earn-name { font-weight: 700; font-size: 15px; display: block !important; margin: 0 0 4px !important; }
+.sscc-earn-owed strong { color: #d97706; }
+.sscc-earn-table-wrap { overflow-x: auto; }
+.sscc-earn-table th { background: var(--bg-alt); }
+.sscc-earn-live td { font-style: normal; color: var(--text-muted); }
+.sscc-earn-table .sscc-paid-toggle { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
