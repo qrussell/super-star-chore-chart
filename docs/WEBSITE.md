@@ -1,7 +1,8 @@
 # Project website
 
 The project website is a static site in this `docs/` folder, built for GitHub Pages.
-Once Pages is turned on it is served at **https://qrussell.github.io/super-star-chore-chart/**.
+The site is served at **https://chore-chart.cielocloud.org/** (custom domain; the GitHub address
+https://qrussell.github.io/super-star-chore-chart/ redirects there).
 
 | File | What it is |
 |---|---|
@@ -31,15 +32,17 @@ Every later push to `main` (including the mirror push from GitLab) republishes t
 automatically. Nothing needs to be changed or merged on GitHub itself, which keeps the
 mirror in step.
 
-### Optional: a custom domain
+### Custom domain
 
-To serve the site at, for example, `chorechart.cielocloud.org`:
+The site uses `chore-chart.cielocloud.org`:
 
-1. At your DNS provider, add a `CNAME` record for `chorechart` pointing to `qrussell.github.io`.
-2. In **Settings → Pages → Custom domain**, enter `chorechart.cielocloud.org` and save.
-   GitHub adds a `CNAME` file to `docs/` on GitHub; add the same file in GitLab
-   (`docs/CNAME`, containing just the domain) so the next mirror push doesn't remove it.
-3. Tick **Enforce HTTPS** once the certificate is issued.
+1. At the DNS provider, a `CNAME` record for `chore-chart` points to `qrussell.github.io`.
+2. **Settings → Pages → Custom domain** on GitHub is `chore-chart.cielocloud.org`, with
+   **Enforce HTTPS** ticked.
+3. `docs/CNAME` in GitLab holds just the domain. **Keep this file.** GitHub stores the custom
+   domain in that file, and the mirror push replaces GitHub's `main` with GitLab's, so if the
+   file is missing from GitLab, every merge removes the domain from the site. If you ever change
+   the domain on GitHub, make the same change to `docs/CNAME` through a merge request.
 
 ## Preview locally
 

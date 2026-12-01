@@ -1,5 +1,11 @@
-# ⭐ Super Star Chore Chart  
-### A SaaS-Style WordPress Plugin for Family Chore Management
+# ⭐ Super Star Chore Chart
+### A family chore chart for your own WordPress site
+
+[![Latest release](https://img.shields.io/github/v/release/qrussell/super-star-chore-chart?label=release)](https://github.com/qrussell/super-star-chore-chart/releases/latest)
+[![License: GPL v2 or later](https://img.shields.io/badge/license-GPLv2%2B-blue)](LICENSE)
+[![WordPress 6.4+](https://img.shields.io/badge/WordPress-6.4%2B-21759b?logo=wordpress)](https://wordpress.org/download/)
+[![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)](https://www.php.net/supported-versions.php)
+[![Release build](https://img.shields.io/github/actions/workflow/status/qrussell/super-star-chore-chart/release.yml?label=release%20build)](https://github.com/qrussell/super-star-chore-chart/actions/workflows/release.yml)
 
 Super Star Chore Chart is a family‑friendly, server‑synced chore management system built as a WordPress plugin. It helps families organize daily responsibilities, track paid and unpaid tasks, and keep everyone in sync across multiple devices. 
 
@@ -9,8 +15,9 @@ With recent updates, it now functions as a **standalone Progressive Web App (PWA
 
 ![The chore chart on a desktop browser](docs/images/chart.png)
 
-🌐 **Website & live demo: [qrussell.github.io/super-star-chore-chart](https://qrussell.github.io/super-star-chore-chart/)**  
-📖 **New to the app? Read the [User Guide](docs/USER_GUIDE.md).**
+🌐 **Website & live demo: [chore-chart.cielocloud.org](https://chore-chart.cielocloud.org/)**  
+📖 **New to the app? Read the [User Guide](docs/USER_GUIDE.md).**  
+📝 **What changed in each version: [Changelog](CHANGELOG.md) · [Releases](https://github.com/qrussell/super-star-chore-chart/releases)**
 
 ---
 
@@ -68,7 +75,7 @@ Organized into groups (Personal Care, Kitchen Crew, Brain Gigs, etc.). Supports:
 
 ## 📦 Installation
 
-1. Download the latest plugin ZIP from the **Releases** page.  
+1. Download `super-star-chore-chart.zip` from the [latest release](https://github.com/qrussell/super-star-chore-chart/releases/latest).  
 2. In your WordPress Admin, go to **Plugins → Add New → Upload Plugin**.  
 3. Upload `super-star-chore-chart.zip` and click **Install Now**, then **Activate**.  
 4. A **Chore Chart** page is automatically created for you at `/chore-chart/`.  
@@ -123,16 +130,13 @@ super-star-chore-chart/
 ```
 ## 🤝 Contributing
 
-Contributions, issues, and feature requests are always welcome!
+Issues, ideas and pull requests are welcome on GitHub. This repository is a mirror of the main (private) repository, so accepted pull requests are applied there with you credited and arrive here with the next sync. See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for setup and tests.
 
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`).
-3. Run the tests: `composer install && vendor/bin/phpunit`.
-4. Commit and push your branch, then open a merge request.
+Found a security problem? Please report it privately, as described in [SECURITY.md](.github/SECURITY.md).
 
 ## 📝 License
 
-This project is open source and available under the GPLv2 or later License.
+Super Star Chore Chart is free software, licensed under the [GNU GPL v2 or later](LICENSE).
 
 ## ❤️ Credits
 

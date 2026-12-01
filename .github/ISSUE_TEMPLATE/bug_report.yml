@@ -1,0 +1,68 @@
+name: Bug report
+description: Something in the chore chart doesn't work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. For a security problem, please don't use this form:
+        see the [security policy](https://github.com/qrussell/super-star-chore-chart/security/policy).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect to see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Log in as a family member
+        2. Open a kid's tab
+        3. Tick Monday on "Make bed"
+        4. ...
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      description: Shown under Plugins in WordPress.
+      placeholder: "2.5.0"
+    validations:
+      required: true
+  - type: input
+    id: wp-version
+    attributes:
+      label: WordPress version
+      placeholder: "6.8"
+    validations:
+      required: true
+  - type: input
+    id: php-version
+    attributes:
+      label: PHP version
+      description: Under Tools → Site Health → Info → Server.
+      placeholder: "8.2"
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Desktop browser
+        - Phone or tablet browser
+        - Installed home-screen app
+        - WordPress admin (Settings → Chore Chart)
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: "Safari on iPhone 15, iOS 18"
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, console errors or anything else
+      description: Please blur names, emails and other family details.
