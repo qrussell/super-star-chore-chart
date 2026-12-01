@@ -29,6 +29,8 @@ require_once SSCC_DIR . 'admin/settings.php';
 // 3. GITHUB UPDATE CHECKER
 // With the branch set to main, the checker uses the latest GitHub release, then
 // the latest tag (v2.4.8, …), and only falls back to the branch if neither exists.
+// Updates install the release's super-star-chore-chart.zip asset (built by
+// bin/build-zip.sh in .github/workflows/release.yml), not GitHub's source zip.
 if ( file_exists( SSCC_DIR . 'plugin-update-checker/plugin-update-checker.php' ) ) {
     require_once SSCC_DIR . 'plugin-update-checker/plugin-update-checker.php';
 
@@ -38,6 +40,7 @@ if ( file_exists( SSCC_DIR . 'plugin-update-checker/plugin-update-checker.php' )
         'super-star-chore-chart'
     );
     $sscc_update_checker->setBranch( 'main' );
+    $sscc_update_checker->getVcsApi()->enableReleaseAssets( '/super-star-chore-chart\.zip$/' );
 }
 
 /**
