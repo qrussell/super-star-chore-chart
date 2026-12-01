@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: User guide
+    url: https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md
+    about: How every screen works, a permissions table and troubleshooting.
+  - name: Report a security problem
+    url: https://github.com/qrussell/super-star-chore-chart/security/advisories/new
+    about: Please report vulnerabilities privately, not as a public issue.
