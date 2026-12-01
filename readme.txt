@@ -69,31 +69,18 @@ Only if you tick "Delete all families, app users and chart history when the plug
 == Changelog ==
 
 = 2.5.0 =
-* New: kid accounts. Link a member to one kid and they see and tick only that kid's chart.
-* New: Family members panel in Edit Settings to change roles, link kid accounts and remove members.
-* New: Earnings history with per-kid earned, paid out and still owed, and Paid marks per week.
-* New: optional automatic archiving early every Monday morning.
-* New: the installed app opens offline and shows the last saved chart.
-* New: guests who joined by invite link can add their email to keep their account.
-* New: in-app dialogs replace browser pop-ups; login and reset forms submit with Enter; dark mode on the login screens; pinch-to-zoom allowed.
-* New: home-screen icons in all required sizes; the service worker now covers the whole chart page.
-* New: user guide with screenshots (docs/USER_GUIDE.md).
-* Faster: ticking a box saves only that box; past weeks load on demand.
-* Security: the page no longer exposes the user's password hash or reset token.
-* Security: limits on failed logins, family joins, registrations and reset requests. New family passwords need 8+ characters.
-* Security: login cookies expire, are signed with the password hash (a password change signs out other devices) and use SameSite=Lax. Everyone is asked to log in once after updating.
-* Security: password-reset links are single use and expire after 1 hour; only a hash of the token is stored.
-* Security: family admin and member roles are enforced. Existing members become admins, so nothing changes for current families.
-* Fix: invite links now log new guests in and add already-logged-in users to the family.
-* Fix: "Save & Log In" after a password reset logs you in, and passwords with special characters work.
-* Fix: personal tasks were lost in new families after editing the template or archiving a week. Existing families are repaired on update.
-* Fix: two people ticking boxes at once no longer overwrite each other; conflicting edits are refused instead of lost.
-* Fix: "Restore as Live Week" archives the current week instead of losing it.
-* Fix: a double tap on Archive no longer archives twice; a family that skipped weeks lands on the current week.
-* Fix: weeks start on Monday in the site's time zone instead of UTC.
-* Chart page is excluded from page caches; saved chart data is validated.
-* Database changes are applied automatically after an update.
-* New uninstall option to remove all plugin data.
+* Feature: kid accounts, so a family member sees and ticks only their own chart.
+* Feature: Family members panel to change roles, link kid accounts and remove members.
+* Feature: earnings history with earned, paid out and still owed per kid.
+* Feature: optional automatic archiving every Monday morning.
+* Feature: the installed app works offline; guests can add an email to keep their account.
+* Feature: in-app dialogs, Enter to submit, dark-mode login screens, pinch-to-zoom, full icon set and a user guide.
+* Feature: faster saving and on-demand loading of past weeks.
+* Security: password hashes and reset tokens are no longer exposed; limits on failed logins, joins, registrations and resets.
+* Security: signed, expiring login cookies; single-use reset links that expire after 1 hour; family roles enforced.
+* Fix: invite links, logging in after a password reset, lost personal tasks, two people ticking at once, Restore as Live Week, double Archive, and Monday week starts in the site's time zone.
+* Under the hood: chart page excluded from page caches, automatic database updates, and an uninstall option to remove all data.
+* Upgrading: everyone logs in once after updating; existing family members become admins.
 
 = 2.4.8 =
 * Added the GitHub update checker.
