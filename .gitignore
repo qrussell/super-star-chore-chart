@@ -2,3 +2,6 @@
 /vendor/
 /composer.lock
 .phpunit.result.cache
+/dist/
+wpcs-report.txt
+__pycache__/
