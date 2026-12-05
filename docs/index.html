@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Super Star Chore Chart: a family chore chart for WordPress</title>
   <meta name="description" content="A free WordPress plugin that gives your family a shared, live-syncing chore chart with paid gigs, weekly earnings, kid accounts and an installable phone app.">
-  <meta name="theme-color" content="#1d4ed8">
+  <meta name="theme-color" content="#0b1220">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Super Star Chore Chart">
   <meta property="og:description" content="A family chore chart that lives on your WordPress site. Tick chores, track allowance, sync every device.">
@@ -17,85 +17,472 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="site/style.css">
+  <style>
+/* Super Star Chore Chart: project website.
+   Dark tokens on :root, light overrides on html.light / html[data-theme="light"]
+   (the theme script in <head> sets both). Classes use the sc- prefix so they
+   don't collide with a WordPress theme when the page is embedded. */
+
+:root {
+  color-scheme: dark;
+  --bg: #0b1220;
+  --bg-alt: #0f1a30;
+  --surface: #15213a;
+  --text: #eef2fb;
+  --muted: #9aa8c4;
+  --line: #26344f;
+  --blue: var(--igp-accent, #7aa2ff);
+  --blue-deep: #a9c1ff;
+  --on-blue: #0b1220;
+  --sky-1: #1e40af;
+  --sky-2: #3b82f6;
+  --gold: #fbbf24;
+  --gold-deep: #f59e0b;
+  --gold-text: #3b2600;
+  --green: #34d399;
+  --green-bg: #0b2e25;
+  --chk: #83c5be;
+  --chk-text: #0b1220;
+  --shadow: 0 10px 30px -12px rgba(0, 0, 0, .6);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, .03);
+  --radius: 18px;
+  --font: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Fredoka", "Poppins", system-ui, sans-serif;
+}
+html.light, html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eceef5;
+  --bg-alt: #e1e4ee;
+  --surface: #ffffff;
+  --text: #13203b;
+  --muted: #4f5b75;
+  --line: rgba(20, 24, 40, .11);
+  --blue: var(--igp-accent, #1d4ed8);
+  --blue-deep: #142f8c;
+  --on-blue: #ffffff;
+  --green: #047857;
+  --green-bg: #dcf3e8;
+  --chk: #13203b;
+  --chk-text: #ffffff;
+  --shadow: 0 10px 30px -12px rgba(20, 47, 140, .28);
+  --card-shadow: 0 1px 2px rgba(20, 24, 40, .06), 0 6px 18px -10px rgba(20, 24, 40, .22);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+img { max-width: 100%; height: auto; display: block; }
+/* Explicit colours and fonts, so a WordPress theme's element rules can't win when embedded. */
+h1, h2, h3, h4, h5, h6 { font-family: var(--display); color: var(--text); font-weight: 700; line-height: 1.15; letter-spacing: normal; text-transform: none; margin: 0 0 .5em; }
+h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+h3 { font-size: 1.2rem; }
+p, li { font-family: var(--font); color: var(--text); }
+a { color: var(--blue); font-family: inherit; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; background: var(--bg-alt); color: var(--text); padding: .1em .4em; border-radius: 6px; }
+section[id] { scroll-margin-top: 80px; }
+.sc-i { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.125em; }
+.sc-i-fill { fill: currentColor; stroke: none; }
+.sc-muted { color: var(--muted); }
+.sc-wrap { width: min(1160px, 100% - 32px); margin-inline: auto; }
+.sc-narrow { width: min(820px, 100% - 32px); }
+.sc-skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: var(--gold-text); padding: 8px 12px; border-radius: 8px; z-index: 100; }
+.sc-skip:focus { left: 8px; }
+:focus-visible { outline: 3px solid var(--gold-deep); outline-offset: 2px; }
+
+/* Buttons */
+.sc-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4em; padding: .8em 1.4em; border-radius: 999px; font-weight: 600; text-decoration: none; border: 2px solid transparent; transition: transform .15s ease, box-shadow .15s ease, background .15s; cursor: pointer; font: 600 1rem var(--font); }
+.sc-btn:hover { transform: translateY(-2px); }
+.sc-btn-gold { background: linear-gradient(180deg, #ffd54a, var(--gold-deep)); color: var(--gold-text); box-shadow: 0 6px 0 #c77d05, 0 12px 24px -8px rgba(245, 158, 11, .6); }
+.sc-btn-gold:hover { box-shadow: 0 8px 0 #c77d05, 0 16px 28px -8px rgba(245, 158, 11, .7); }
+.sc-btn-gold:active { transform: translateY(3px); box-shadow: 0 2px 0 #c77d05; }
+.sc-btn-ghost { background: transparent; color: inherit; border-color: currentColor; }
+.sc-btn-light { background: #fff; color: var(--sky-1); }
+.sc-btn-dark { background: var(--text); color: var(--bg); }
+.sc-btn-small { padding: .45em 1em; font-size: .9rem; }
+.sc-btn-block { width: 100%; margin-top: 10px; }
+
+
+/* Header: sticky on desktop; on phones (≤ 860px) it scrolls away and the nav folds into a menu. */
+.site-header { position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 85%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.sc-header-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 64px; }
+.sc-brand { font-family: var(--display); font-weight: 700; font-size: 1.25rem; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: .35em; min-width: 0; }
+.sc-brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sc-brand-sub { color: var(--blue); }
+.sc-brand-star { color: var(--gold); display: inline-flex; animation: spin 6s ease-in-out infinite; }
+.sc-nav { display: flex; align-items: center; gap: 22px; margin-left: auto; }
+.sc-nav a { color: var(--text); text-decoration: none; font-weight: 500; font-size: .95rem; padding: 6px 0; border-bottom: 2px solid transparent; }
+.sc-nav a:hover { color: var(--blue); }
+.sc-nav a.sc-active { color: var(--blue); border-bottom-color: var(--gold-deep); }
+.sc-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.sc-icon-btn { width: 40px; height: 40px; display: inline-grid; place-items: center; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-alt); color: var(--text); cursor: pointer; font-size: 20px; text-decoration: none; }
+.sc-icon-btn:hover { color: var(--blue); }
+.sc-theme-btn .sc-i, .sc-menu-btn .sc-i { display: none; }
+html[data-sc-mode="auto"] .sc-theme-btn .sc-i-auto,
+html[data-sc-mode="light"] .sc-theme-btn .sc-i-sun,
+html[data-sc-mode="dark"] .sc-theme-btn .sc-i-moon { display: block; }
+html:not([data-sc-mode]) .sc-theme-btn .sc-i-auto { display: block; }
+html.embedded .sc-theme-btn { display: none; }
+.sc-menu-btn { display: none; }
+.sc-menu-btn .sc-i-menu { display: block; }
+.site-header.sc-open .sc-menu-btn .sc-i-menu { display: none; }
+.site-header.sc-open .sc-menu-btn .sc-i-close { display: block; }
+.sc-gh { display: inline-flex; align-items: center; gap: .45em; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--text); color: var(--bg); font: 600 .9rem var(--font); text-decoration: none; }
+.sc-gh .sc-i { font-size: 18px; }
+
+@media (max-width: 860px) {
+  .site-header { position: relative; }
+  section[id] { scroll-margin-top: 16px; }
+  .sc-header-row { column-gap: 8px; }
+  .sc-brand { flex: 1 1 0; font-size: 1.1rem; }
+  .sc-icon-btn { width: 36px; height: 36px; font-size: 18px; }
+  .sc-menu-btn { display: inline-grid; }
+  .sc-gh { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .sc-gh-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sc-nav { display: none; order: 3; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0; margin: 0 0 10px; }
+  .site-header.sc-open .sc-nav { display: flex; }
+  .sc-nav a { font-size: 16px; min-height: 44px; display: flex; align-items: center; padding: 0 4px; border-bottom: 1px solid var(--line); }
+  .sc-nav a.sc-active { border-bottom-color: var(--line); }
+}
+
+/* Hero */
+.sc-hero { position: relative; color: #fff; overflow: hidden; padding: 72px 0 96px; background: radial-gradient(120% 90% at 70% 10%, var(--sky-2), var(--sky-1) 55%, #0f2366); }
+.sc-sky { position: absolute; inset: 0; background-image:
+  radial-gradient(2px 2px at 10% 20%, #fff8 50%, transparent 51%),
+  radial-gradient(2px 2px at 30% 70%, #fff6 50%, transparent 51%),
+  radial-gradient(3px 3px at 55% 30%, #fff9 50%, transparent 51%),
+  radial-gradient(2px 2px at 80% 80%, #fff7 50%, transparent 51%),
+  radial-gradient(2px 2px at 90% 15%, #fff8 50%, transparent 51%),
+  radial-gradient(2px 2px at 45% 90%, #fff6 50%, transparent 51%);
+  animation: twinkle 5s ease-in-out infinite alternate; }
+.sc-hero::after { content: ""; position: absolute; left: -5%; right: -5%; bottom: -60px; height: 120px; background: var(--bg); border-radius: 50% 50% 0 0; }
+.sc-hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+.sc-pill { display: inline-block; background: rgba(255, 255, 255, .15); border: 1px solid rgba(255, 255, 255, .35); padding: .35em 1em; border-radius: 999px; font-weight: 600; font-size: .9rem; margin-bottom: 18px; }
+.sc-hero h1, .sc-hero p, .sc-hero li { color: #fff; }
+.sc-hero h1 { font-size: clamp(2.6rem, 7vw, 4.6rem); text-shadow: 0 4px 0 rgba(0, 0, 0, .15); }
+.sc-shine { background: linear-gradient(90deg, #ffe27a, #ffb703, #fff3b0, #ffb703); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 6s linear infinite; }
+.sc-lede { font-size: 1.15rem; max-width: 36em; opacity: .95; }
+.sc-cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 26px 0; }
+.sc-hero .sc-btn-ghost { color: #fff; }
+.sc-facts { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: .92rem; opacity: .9; }
+.sc-facts li::before { content: "★ "; color: var(--gold); }
+.sc-hero-art { position: relative; }
+.sc-hero-art img { border-radius: 28px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .5); transform: rotate(2deg); animation: bob 6s ease-in-out infinite; width: 100%; max-width: 480px; margin-inline: auto; }
+.sc-float { color: var(--gold); position: absolute; font-size: 2.2rem; animation: float 5s ease-in-out infinite; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .3)); }
+.sc-f1 { top: -14px; left: 2%; }
+.sc-f2 { bottom: 10%; right: -6px; animation-delay: -2s; }
+.sc-f3 { bottom: -10px; left: 18%; animation-delay: -3.5s; font-size: 1.6rem; }
+
+@media (max-width: 860px) {
+  .sc-hero { padding: 48px 0 80px; }
+  .sc-hero-grid { grid-template-columns: 1fr; gap: 36px; }
+  .sc-hero-art img { max-width: 340px; }
+}
+
+/* Sections */
+.sc-section { padding: 88px 0; }
+.sc-section.sc-alt { background: var(--bg-alt); }
+.sc-section-head { text-align: center; max-width: 680px; margin: 0 auto 44px; }
+.sc-section-head p { color: var(--muted); font-size: 1.08rem; margin: 0; }
+
+/* Demo */
+.sc-demo { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: clamp(16px, 3vw, 32px); max-width: 980px; margin: 0 auto; }
+.sc-demo-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--line); padding-bottom: 14px; }
+.sc-demo-title { font-family: var(--display); font-weight: 700; font-size: 1.4rem; }
+.sc-demo-week { color: var(--muted); font-size: .92rem; }
+.sc-family-chip { background: var(--text); color: var(--bg); padding: .35em 1em; border-radius: 999px; font-weight: 600; font-size: .9rem; }
+.sc-demo-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; align-items: center; }
+.sc-tool { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .5em .9em; font: 500 .92rem var(--font); cursor: pointer; transition: background .15s, transform .1s; }
+.sc-tool:hover { background: var(--bg-alt); }
+.sc-tool:active { transform: scale(.97); }
+.sc-tool[aria-expanded="true"] { background: var(--text); color: var(--bg); }
+.sc-tool:disabled { opacity: .45; cursor: not-allowed; }
+.sc-role-switch { margin-left: auto; font-size: .88rem; color: var(--muted); display: flex; gap: 8px; align-items: center; }
+.sc-role-switch select { font: 500 .9rem var(--font); padding: .4em .6em; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+.sc-demo-tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--text); margin-bottom: 18px; }
+.sc-kid-tab { border: 1px solid var(--line); border-bottom: 0; background: var(--bg-alt); color: var(--muted); padding: .55em 1.2em; border-radius: 10px 10px 0 0; font: 600 .95rem var(--font); cursor: pointer; display: flex; gap: .5em; align-items: center; }
+.sc-kid-tab[aria-selected="true"] { background: var(--surface); color: var(--text); border-color: var(--text); border-width: 2px; margin-bottom: -2px; }
+.sc-kid-tab .sc-stars { font-size: .8rem; color: var(--gold-deep); }
+
+.sc-chart { --cols: minmax(150px, 1fr) repeat(7, 44px) 72px; font-size: .95rem; }
+.sc-row { display: grid; grid-template-columns: var(--cols); align-items: center; border-bottom: 1px solid var(--line); min-height: 48px; }
+.sc-row.sc-head { background: var(--text); color: var(--bg); font-weight: 600; border-radius: 10px 10px 0 0; min-height: 42px; text-align: center; }
+.sc-row.sc-head > :first-child { text-align: left; padding-left: 14px; }
+.sc-row.sc-cat { grid-template-columns: 1fr; background: var(--bg-alt); font-weight: 700; text-transform: uppercase; font-size: .82rem; letter-spacing: .03em; padding: 0 14px; min-height: 38px; }
+.sc-badge { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: .78rem; padding: .15em .6em; border-radius: 6px; background: var(--line); margin-left: .5em; }
+.sc-badge.sc-paid { background: var(--green-bg); color: var(--green); }
+.sc-row.sc-paid { background: color-mix(in srgb, var(--green-bg) 70%, transparent); }
+.sc-task { padding: 6px 14px; }
+.sc-task small { color: var(--muted); font-style: italic; margin-left: .3em; }
+.sc-task .sc-dollar { color: var(--green); font-weight: 700; margin-right: .3em; }
+.sc-cell { display: flex; justify-content: center; }
+.sc-day-label { display: none; }
+.sc-chk { width: 34px; height: 34px; border-radius: 8px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; display: grid; place-items: center; color: transparent; font-size: 1.05rem; transition: background .15s, border-color .15s, transform .15s; padding: 0; }
+.sc-chk:hover:not(:disabled) { border-color: var(--muted); }
+.sc-chk[aria-checked="true"] { background: var(--chk); border-color: var(--chk); color: var(--chk-text); animation: pop .3s ease; }
+.sc-chk:disabled { cursor: not-allowed; opacity: .5; }
+.sc-chk.sc-today { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent); }
+.sc-tot { text-align: center; font-weight: 700; }
+.sc-tot.sc-dash { color: var(--muted); }
+.sc-demo-total { display: flex; justify-content: space-between; align-items: center; border-top: 3px solid var(--text); margin-top: 10px; padding: 14px 6px 2px; font-size: 1.05rem; }
+.sc-money { font-family: var(--display); font-size: 1.9rem; font-weight: 700; color: var(--green); }
+.sc-money.sc-bump { animation: bump .45s ease; }
+
+.sc-demo-earnings { background: var(--bg-alt); border-radius: 14px; padding: 16px; margin-bottom: 18px; }
+.sc-demo-earnings h3 { margin-bottom: 10px; }
+.sc-earn-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.sc-earn-card { box-shadow: var(--card-shadow); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: .9rem; }
+.sc-earn-card strong { font-family: var(--display); font-size: 1.1rem; display: block; }
+.sc-earn-card .sc-owed { color: var(--gold-deep); font-weight: 600; }
+.sc-earn-note { font-size: .88rem; color: var(--muted); margin: 10px 0; }
+.sc-earn-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.sc-earn-table th, .sc-earn-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.sc-earn-table input { width: 18px; height: 18px; accent-color: var(--green); }
+
+.sc-toast { position: fixed; z-index: 120; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--text); color: var(--bg); padding: .6em 1.2em; border-radius: 999px; font-weight: 500; font-size: .92rem; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+.sc-toast.sc-show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 720px) {
+  .sc-role-switch { margin-left: 0; width: 100%; }
+  .sc-row.sc-head { display: none; }
+  .sc-row.sc-task-row { grid-template-columns: repeat(7, 1fr); row-gap: 6px; padding: 10px 6px; }
+  .sc-row.sc-task-row .sc-task { grid-column: 1 / -1; padding: 0 6px; font-weight: 500; }
+  .sc-row.sc-task-row .sc-tot { grid-column: 1 / -1; text-align: right; padding-right: 8px; font-size: .9rem; }
+  .sc-row.sc-task-row .sc-tot.sc-dash { display: none; }
+  .sc-cell { flex-direction: column; align-items: center; gap: 2px; }
+  .sc-day-label { display: block; font-size: .7rem; color: var(--muted); }
+  .sc-chk { width: 36px; height: 36px; }
+}
+
+/* Feature cards */
+.sc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+.sc-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: var(--card-shadow); transition: transform .2s, box-shadow .2s; }
+.sc-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+.sc-card p { color: var(--muted); margin: 0; font-size: .95rem; }
+.sc-ico { color: var(--blue); font-size: 1.7rem; display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; background: var(--bg-alt); margin-bottom: 12px; }
+.sc-new { font-style: normal; font-family: var(--font); font-size: .7rem; font-weight: 600; background: var(--gold); color: var(--gold-text); padding: .15em .55em; border-radius: 999px; vertical-align: middle; margin-left: .3em; }
+
+/* Steps */
+.sc-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; counter-reset: s; }
+.sc-steps li { display: flex; flex-direction: column; gap: 10px; }
+.sc-steps p { color: var(--muted); margin: 0; font-size: .93rem; }
+.sc-num { width: 48px; height: 48px; border-radius: 50%; background: var(--gold); color: var(--gold-text); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1.3rem; box-shadow: 0 4px 0 #c77d05; }
+@media (max-width: 900px) { .sc-steps { grid-template-columns: 1fr; } .sc-steps li { flex-direction: row; } .sc-num { flex: none; } }
+
+/* Screenshots */
+.sc-shot-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+.sc-shot-tabs button { border: 2px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: .5em 1.2em; font: 600 .95rem var(--font); cursor: pointer; }
+.sc-shot-tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: var(--on-blue); }
+.sc-shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; animation: fadeUp .4s ease; }
+.sc-shots.sc-tall { grid-template-columns: repeat(4, 1fr); }
+.sc-shots figure { margin: 0; }
+.sc-shots button { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--surface); cursor: zoom-in; box-shadow: var(--shadow); transition: transform .2s; }
+.sc-shots button:hover { transform: scale(1.02); }
+.sc-shots img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top; }
+.sc-shots.sc-tall img { aspect-ratio: 9 / 14; }
+.sc-shots figcaption { text-align: center; color: var(--muted); font-size: .9rem; margin-top: 8px; }
+@media (max-width: 720px) { .sc-shots { grid-template-columns: 1fr; } .sc-shots.sc-tall { grid-template-columns: repeat(2, 1fr); } }
+
+.sc-lightbox { border: 0; padding: 0; background: transparent; max-width: min(1200px, 94vw); max-height: 92vh; }
+.sc-lightbox::backdrop { background: rgba(5, 10, 25, .85); }
+.sc-lightbox img { max-height: 84vh; width: auto; margin: 0 auto; border-radius: 12px; }
+.sc-lb-cap { color: #fff; text-align: center; margin: 8px 0 0; }
+.sc-lb-close { color: #13203b; position: fixed; top: 14px; right: 18px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; font-size: 1.2rem; cursor: pointer; }
+
+/* Roles */
+.sc-role-pick { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.sc-role-pick button { border: 2px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: .5em 1.1em; font: 600 .95rem var(--font); cursor: pointer; }
+.sc-role-pick button[aria-checked="true"] { border-color: var(--gold-deep); background: color-mix(in srgb, var(--gold) 25%, var(--surface)); }
+.sc-table-wrap { box-shadow: var(--card-shadow); overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.sc-roles { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.sc-roles th, .sc-roles td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: center; transition: background .2s; }
+.sc-roles th[scope="row"], .sc-roles thead th:first-child { text-align: left; font-weight: 500; }
+.sc-roles thead th { background: var(--text); color: var(--bg); font-weight: 600; }
+.sc-roles tbody tr:last-child > * { border-bottom: 0; }
+.sc-roles[data-hl="1"] td:nth-child(2), .sc-roles[data-hl="2"] td:nth-child(3), .sc-roles[data-hl="3"] td:nth-child(4) { background: color-mix(in srgb, var(--gold) 22%, transparent); font-weight: 600; }
+
+/* Install */
+.sc-install-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: start; }
+.sc-plain-steps { padding-left: 1.3em; }
+.sc-plain-steps li { margin-bottom: 14px; }
+.sc-plain-steps li::marker { font-family: var(--display); font-weight: 700; color: var(--blue); }
+.sc-code-line { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.sc-code-line code { font-size: 1rem; padding: .4em .8em; }
+.sc-copy { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 8px; padding: .35em .8em; cursor: pointer; font: 500 .85rem var(--font); }
+.sc-req-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+.sc-req-card ul { list-style: none; padding: 0; margin: 0 0 8px; }
+.sc-req-card li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: .95rem; }
+.sc-req-card li span { color: var(--muted); }
+@media (max-width: 860px) { .sc-install-grid { grid-template-columns: 1fr; } }
+
+/* FAQ */
+.sc-faq details { box-shadow: var(--card-shadow); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 10px; padding: 0 20px; }
+.sc-faq summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.sc-faq summary::-webkit-details-marker { display: none; }
+.sc-faq summary::after { content: "+"; font-size: 1.4rem; line-height: 1; color: var(--blue); transition: transform .2s; }
+.sc-faq details[open] summary::after { transform: rotate(45deg); }
+.sc-faq details p { margin: 0 0 16px; color: var(--muted); }
+
+/* CTA + footer */
+.sc-cta-band h2 { color: #fff; }
+.sc-cta-band { background: linear-gradient(120deg, var(--sky-1), var(--sky-2)); color: #fff; padding: 72px 0; text-align: center; }
+.sc-cta-inner .sc-cta-row { justify-content: center; }
+.sc-footer { padding: 40px 0; border-top: 1px solid var(--line); }
+.sc-foot-inner { display: flex; justify-content: space-between; gap: 30px; flex-wrap: wrap; }
+.sc-foot-inner p { max-width: 30em; font-size: .92rem; }
+.sc-foot-links { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.sc-foot-links a { color: var(--text); text-decoration: none; font-size: .95rem; }
+.sc-foot-links a:hover { color: var(--blue); }
+
+.sc-confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 200; }
+
+/* Reveal on scroll (only when JS has run) */
+.sc-js .sc-reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s ease, transform .6s ease; }
+.sc-js .sc-reveal.sc-in { opacity: 1; transform: none; }
+
+@keyframes twinkle { from { opacity: .6; } to { opacity: 1; } }
+@keyframes shine { to { background-position: 300% 0; } }
+@keyframes bob { 50% { transform: rotate(-1deg) translateY(-10px); } }
+@keyframes float { 50% { transform: translateY(-14px) rotate(12deg); } }
+@keyframes spin { 0%, 80% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+@keyframes pop { 50% { transform: scale(1.2); } }
+@keyframes bump { 40% { transform: scale(1.18); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+  .sc-js .sc-reveal { opacity: 1; transform: none; }
+}
+
+  </style>
   <script>
-    // Apply the saved theme before first paint to avoid a flash.
-    try { var t = localStorage.getItem('sscc-site-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+    // Theme: Auto (follows the device), Light or Dark. Runs before the CSS paints.
+    // Precedence: ?theme= / ?igp_scheme= › saved choice › Auto. Embedded, the WordPress page decides.
+    (function () {
+      var d = document.documentElement, K = 'sc-theme', ok = /^(light|dark|auto)$/;
+      var q = new URLSearchParams(location.search), u = q.get('theme') || q.get('igp_scheme'), s;
+      try { s = localStorage.getItem(K); } catch (e) {}
+      var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null, mode = 'auto';
+      function apply(m) {
+        if (!ok.test(m)) return;
+        mode = m;
+        var t = m === 'auto' ? (mq && !mq.matches ? 'light' : 'dark') : m;
+        d.classList.remove('light', 'dark'); d.classList.add(t);
+        d.setAttribute('data-theme', t); d.setAttribute('data-sc-mode', m); d.style.colorScheme = t;
+        var mc = document.querySelector('meta[name="theme-color"]');
+        if (mc) mc.content = t === 'dark' ? '#0b1220' : '#eceef5';
+        if (window.scTheme && window.scTheme.onchange) window.scTheme.onchange();
+      }
+      window.scTheme = { get: function () { return mode; },
+        set: function (m) { apply(m); try { localStorage.setItem(K, m); } catch (e) {} } };
+      apply(ok.test(u) ? u : (ok.test(s) ? s : 'auto'));
+      if (mq) { var on = function () { if (mode === 'auto') apply('auto'); };
+        if (mq.addEventListener) mq.addEventListener('change', on); else if (mq.addListener) mq.addListener(on); }
+      if (window.parent !== window) {
+        d.classList.add('embedded');
+        window.addEventListener('message', function (e) {
+          if (e.source === window.parent && e.data && e.data.type === 'igp:scheme') apply(e.data.scheme);
+        });
+        window.addEventListener('igp:scheme', function (e) { if (e.detail) apply(e.detail.scheme); });
+      }
+    })();
   </script>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="sc-i-star" viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></symbol>
+    <symbol id="sc-i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="sc-i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="sc-i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></symbol>
+    <symbol id="sc-i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="sc-i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="sc-i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></symbol>
+    <symbol id="sc-i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
+    <symbol id="sc-i-book" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></symbol>
+    <symbol id="sc-i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+    <symbol id="sc-i-dollar" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+    <symbol id="sc-i-kid" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="sc-i-wallet" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20M16 15h2"/></symbol>
+    <symbol id="sc-i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></symbol>
+    <symbol id="sc-i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="sc-i-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
+    <symbol id="sc-i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+    <symbol id="sc-i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="sc-i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="sc-i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+  </svg>
+  <a class="sc-skip" href="#top">Skip to content</a>
 
-  <header class="nav" id="top">
-    <div class="wrap nav-inner">
-      <a class="brand" href="#top"><span class="brand-star" aria-hidden="true">⭐</span> Super Star <span class="brand-sub">Chore Chart</span></a>
-      <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Menu">☰</button>
-      <nav id="nav-links" class="nav-links" aria-label="Main">
+  <header class="site-header">
+    <div class="sc-wrap sc-header-row">
+      <a class="sc-brand" href="#top"><span class="sc-brand-star"><svg class="sc-i sc-i-fill" aria-hidden="true"><use href="#sc-i-star"/></svg></span><span class="sc-brand-name">Super Star <span class="sc-brand-sub">Chore Chart</span></span></a>
+      <nav id="site-nav" class="sc-nav" aria-label="Sections">
         <a href="#demo">Try it</a>
         <a href="#features">Features</a>
         <a href="#screens">Screenshots</a>
         <a href="#install">Install</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md">User guide</a>
-        <button class="theme-btn" type="button" aria-label="Switch light or dark mode" title="Light / dark">
-          <span class="sun" aria-hidden="true">☀️</span><span class="moon" aria-hidden="true">🌙</span>
-        </button>
-        <a class="btn btn-small btn-dark" href="https://github.com/qrussell/super-star-chore-chart">GitHub</a>
       </nav>
+      <div class="sc-actions">
+        <button class="sc-icon-btn sc-theme-btn" type="button" aria-label="Theme: Auto (follows your device). Switch to Light"><svg class="sc-i sc-i-auto" aria-hidden="true"><use href="#sc-i-auto"/></svg><svg class="sc-i sc-i-sun" aria-hidden="true"><use href="#sc-i-sun"/></svg><svg class="sc-i sc-i-moon" aria-hidden="true"><use href="#sc-i-moon"/></svg></button>
+        <button class="sc-icon-btn sc-menu-btn" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><svg class="sc-i sc-i-menu" aria-hidden="true"><use href="#sc-i-menu"/></svg><svg class="sc-i sc-i-close" aria-hidden="true"><use href="#sc-i-close"/></svg></button>
+        <a class="sc-gh" href="https://github.com/qrussell/super-star-chore-chart" target="_top" aria-label="Super Star Chore Chart on GitHub"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-github"/></svg><span class="sc-gh-label">GitHub</span></a>
+      </div>
     </div>
   </header>
 
-  <main id="main">
+  <main id="top">
     <!-- HERO -->
-    <section class="hero">
-      <div class="sky" aria-hidden="true"></div>
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <span class="pill">WordPress plugin · <span data-version>v2.5.0</span></span>
-          <h1>Chores done.<br><span class="shine">Stars earned.</span></h1>
-          <p class="lede">A family chore chart that lives on your own WordPress site. Kids tick off chores from any phone, parents set paid gigs, and everyone sees the same chart within seconds.</p>
-          <div class="cta-row">
-            <a class="btn btn-gold" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>⬇ Download the plugin</a>
-            <a class="btn btn-ghost" href="#demo">Try the demo ↓</a>
+    <section class="sc-hero">
+      <div class="sc-sky" aria-hidden="true"></div>
+      <div class="sc-wrap sc-hero-grid">
+        <div class="sc-hero-copy">
+          <span class="sc-pill">WordPress plugin · <span data-version>v2.5.0</span></span>
+          <h1>Chores done.<br><span class="sc-shine">Stars earned.</span></h1>
+          <p class="sc-lede">A family chore chart that lives on your own WordPress site. Kids tick off chores from any phone, parents set paid gigs, and everyone sees the same chart within seconds.</p>
+          <div class="sc-cta-row">
+            <a class="sc-btn sc-btn-gold" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" target="_top" data-download><svg class="sc-i" aria-hidden="true"><use href="#sc-i-download"/></svg> Download the plugin</a>
+            <a class="sc-btn sc-btn-ghost" href="#demo">Try the demo ↓</a>
           </div>
-          <ul class="facts">
+          <ul class="sc-facts">
             <li>Free &amp; open source</li>
             <li>WordPress 6.4+</li>
             <li>PHP 7.4+</li>
             <li>No app store needed</li>
           </ul>
         </div>
-        <div class="hero-art">
+        <div class="sc-hero-art">
           <img src="site/hero.webp" width="500" height="500" alt="Super Star Chore Chart artwork: happy kids, a smiling star and a chore chart full of ticks">
-          <span class="float f1" aria-hidden="true">⭐</span>
-          <span class="float f2" aria-hidden="true">✨</span>
-          <span class="float f3" aria-hidden="true">🌟</span>
+          <span class="sc-float sc-f1"><svg class="sc-i sc-i-fill" aria-hidden="true"><use href="#sc-i-star"/></svg></span>
+          <span class="sc-float sc-f2"><svg class="sc-i sc-i-fill" aria-hidden="true"><use href="#sc-i-star"/></svg></span>
+          <span class="sc-float sc-f3"><svg class="sc-i sc-i-fill" aria-hidden="true"><use href="#sc-i-star"/></svg></span>
         </div>
       </div>
     </section>
 
     <!-- DEMO -->
-    <section class="section" id="demo">
-      <div class="wrap">
-        <div class="section-head reveal">
+    <section class="sc-section" id="demo">
+      <div class="sc-wrap">
+        <div class="sc-section-head sc-reveal">
           <h2>Give it a try</h2>
           <p>This is a working copy of the chart. Tick a few boxes and watch the earnings add up. It runs in your browser only, so nothing is saved.</p>
         </div>
 
-        <div class="demo reveal" id="demo-app">
-          <div class="demo-top">
+        <div class="sc-demo sc-reveal" id="demo-app">
+          <div class="sc-demo-top">
             <div>
-              <div class="demo-title">⭐ Super Star Chore Chart</div>
-              <div class="demo-week">Week of <strong data-week></strong> · Hi, Mom</div>
+              <div class="sc-demo-title">⭐ Super Star Chore Chart</div>
+              <div class="sc-demo-week">Week of <strong data-week></strong> · Hi, Mom</div>
             </div>
-            <span class="family-chip">The Russells</span>
+            <span class="sc-family-chip">The Parkers</span>
           </div>
 
-          <div class="demo-toolbar" role="toolbar" aria-label="Demo actions">
-            <button type="button" class="tool" data-act="archive">🗄 Archive &amp; New Week</button>
-            <button type="button" class="tool" data-act="earnings" aria-expanded="false">💰 Earnings</button>
-            <button type="button" class="tool" data-act="reset">↺ Reset demo</button>
-            <label class="role-switch">View as
+          <div class="sc-demo-toolbar" role="toolbar" aria-label="Demo actions">
+            <button type="button" class="sc-tool" data-act="archive">🗄 Archive &amp; New Week</button>
+            <button type="button" class="sc-tool" data-act="earnings" aria-expanded="false">💰 Earnings</button>
+            <button type="button" class="sc-tool" data-act="reset">↺ Reset demo</button>
+            <label class="sc-role-switch">View as
               <select data-role>
                 <option value="admin">Parent (admin)</option>
                 <option value="kid">Noah's kid account</option>
@@ -103,91 +490,91 @@
             </label>
           </div>
 
-          <div class="demo-tabs" role="tablist" aria-label="Kids"></div>
+          <div class="sc-demo-tabs" role="tablist" aria-label="Kids"></div>
 
-          <div class="demo-earnings" hidden>
+          <div class="sc-demo-earnings" hidden>
             <h3>Earnings history</h3>
-            <div class="earn-cards"></div>
-            <p class="earn-note">Archive a week to add it here, then tick <strong>Paid</strong> once you've paid out.</p>
-            <table class="earn-table"><thead></thead><tbody></tbody></table>
+            <div class="sc-earn-cards"></div>
+            <p class="sc-earn-note">Archive a week to add it here, then tick <strong>Paid</strong> once you've paid out.</p>
+            <table class="sc-earn-table"><thead></thead><tbody></tbody></table>
           </div>
 
-          <div class="chart" role="grid" aria-label="Chore chart"></div>
+          <div class="sc-chart" role="grid" aria-label="Chore chart"></div>
 
-          <div class="demo-total">
+          <div class="sc-demo-total">
             <span>Weekly earnings for <strong data-kidname></strong></span>
-            <span class="money" data-total>$0.00</span>
+            <span class="sc-money" data-total>$0.00</span>
           </div>
-          <div class="toast" role="status" aria-live="polite"></div>
+          <div class="sc-toast" role="status" aria-live="polite"></div>
         </div>
       </div>
     </section>
 
     <!-- FEATURES -->
-    <section class="section alt" id="features">
-      <div class="wrap">
-        <div class="section-head reveal">
+    <section class="sc-section sc-alt" id="features">
+      <div class="sc-wrap">
+        <div class="sc-section-head sc-reveal">
           <h2>Built for real family life</h2>
           <p>Everything a busy household needs, with nothing to install from an app store and no WordPress accounts to hand out.</p>
         </div>
-        <div class="cards">
-          <article class="card reveal"><span class="ico">🔄</span><h3>Live sync</h3><p>Tick a box on one phone and it appears on every other screen in a few seconds. Simultaneous edits are caught, never silently lost.</p></article>
-          <article class="card reveal"><span class="ico">💲</span><h3>Paid gigs &amp; team duties</h3><p>Mix unpaid chores with paid ones, priced per day or as a flat weekly rate. Totals and weekly earnings add up on their own.</p></article>
-          <article class="card reveal"><span class="ico">🧒</span><h3>Kid accounts <em class="new">New</em></h3><p>Link a family member to one kid. They see and tick only their own chart, on their own tablet or phone.</p></article>
-          <article class="card reveal"><span class="ico">💰</span><h3>Earnings history <em class="new">New</em></h3><p>See what each kid earned, what you've paid out and what's still owed. Tick <strong>Paid</strong> as you settle up.</p></article>
-          <article class="card reveal"><span class="ico">🗓</span><h3>Auto-archive <em class="new">New</em></h3><p>Close the week and start a fresh one every Monday morning, automatically. Or press the button yourself.</p></article>
-          <article class="card reveal"><span class="ico">🕒</span><h3>Editable past weeks</h3><p>Browse old weeks, fix a forgotten tick, or restore a past week as the live one. Nothing is ever thrown away.</p></article>
-          <article class="card reveal"><span class="ico">🧩</span><h3>Shared + personal tasks</h3><p>One family template for everyone, plus personal tasks for each kid, like "Feed the lizard". Template changes keep this week's ticks.</p></article>
-          <article class="card reveal"><span class="ico">🔗</span><h3>Invite links</h3><p>Text a single-use link to a spouse, grandparent or kid. It expires after 7 days. Guests can add an email later.</p></article>
-          <article class="card reveal"><span class="ico">📱</span><h3>A real phone app</h3><p>Install it on iPhone or Android from the browser. It opens full screen and still shows the last chart when you're offline.</p></article>
-          <article class="card reveal"><span class="ico">🌙</span><h3>Dark mode &amp; print</h3><p>Follows your device's light or dark setting, with a toggle. Print a clean black-and-white chart for the fridge.</p></article>
-          <article class="card reveal"><span class="ico">🔐</span><h3>Secure by design</h3><p>Signed, expiring login cookies, throttled logins and single-use reset links. Family members never touch your WordPress dashboard.</p></article>
-          <article class="card reveal"><span class="ico">🏠</span><h3>Your site, your data</h3><p>It all runs on your own WordPress install. No subscriptions, no third-party service, no tracking.</p></article>
+        <div class="sc-cards">
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-sync"/></svg></span><h3>Live sync</h3><p>Tick a box on one phone and it appears on every other screen in a few seconds. Simultaneous edits are caught, never silently lost.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-dollar"/></svg></span><h3>Paid gigs &amp; team duties</h3><p>Mix unpaid chores with paid ones, priced per day or as a flat weekly rate. Totals and weekly earnings add up on their own.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-kid"/></svg></span><h3>Kid accounts <em class="sc-new">New</em></h3><p>Link a family member to one kid. They see and tick only their own chart, on their own tablet or phone.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-wallet"/></svg></span><h3>Earnings history <em class="sc-new">New</em></h3><p>See what each kid earned, what you've paid out and what's still owed. Tick <strong>Paid</strong> as you settle up.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-calendar"/></svg></span><h3>Auto-archive <em class="sc-new">New</em></h3><p>Close the week and start a fresh one every Monday morning, automatically. Or press the button yourself.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-clock"/></svg></span><h3>Editable past weeks</h3><p>Browse old weeks, fix a forgotten tick, or restore a past week as the live one. Nothing is ever thrown away.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-layers"/></svg></span><h3>Shared + personal tasks</h3><p>One family template for everyone, plus personal tasks for each kid, like "Feed the lizard". Template changes keep this week's ticks.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-link"/></svg></span><h3>Invite links</h3><p>Text a single-use link to a spouse, grandparent or kid. It expires after 7 days. Guests can add an email later.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-phone"/></svg></span><h3>A real phone app</h3><p>Install it on iPhone or Android from the browser. It opens full screen and still shows the last chart when you're offline.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-moon"/></svg></span><h3>Dark mode &amp; print</h3><p>Follows your device's light or dark setting, with a toggle. Print a clean black-and-white chart for the fridge.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-lock"/></svg></span><h3>Secure by design</h3><p>Signed, expiring login cookies, throttled logins and single-use reset links. Family members never touch your WordPress dashboard.</p></article>
+          <article class="sc-card sc-reveal"><span class="sc-ico"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-home"/></svg></span><h3>Your site, your data</h3><p>It all runs on your own WordPress install. No subscriptions, no third-party service, no tracking.</p></article>
         </div>
       </div>
     </section>
 
     <!-- HOW IT WORKS -->
-    <section class="section" id="how">
-      <div class="wrap">
-        <div class="section-head reveal">
+    <section class="sc-section" id="how">
+      <div class="sc-wrap">
+        <div class="sc-section-head sc-reveal">
           <h2>Up and running in five minutes</h2>
         </div>
-        <ol class="steps">
-          <li class="reveal"><span class="num">1</span><div><h3>Install the plugin</h3><p>Upload the ZIP in WordPress. A <code>/chore-chart/</code> page is created for you.</p></div></li>
-          <li class="reveal"><span class="num">2</span><div><h3>Create your family</h3><p>Sign up with an email, then pick a family name and password. You're the admin.</p></div></li>
-          <li class="reveal"><span class="num">3</span><div><h3>Set up the chores</h3><p>Edit the task template: categories, chores, and what the paid gigs earn.</p></div></li>
-          <li class="reveal"><span class="num">4</span><div><h3>Invite everyone</h3><p>Send invite links. Turn kids into kid accounts so they see only their own chart.</p></div></li>
-          <li class="reveal"><span class="num">5</span><div><h3>Tick, archive, pay out</h3><p>Kids tick chores all week. On Monday the week archives and you tick <strong>Paid</strong>.</p></div></li>
+        <ol class="sc-steps">
+          <li class="sc-reveal"><span class="sc-num">1</span><div><h3>Install the plugin</h3><p>Upload the ZIP in WordPress. A <code>/chore-chart/</code> page is created for you.</p></div></li>
+          <li class="sc-reveal"><span class="sc-num">2</span><div><h3>Create your family</h3><p>Sign up with an email, then pick a family name and password. You're the admin.</p></div></li>
+          <li class="sc-reveal"><span class="sc-num">3</span><div><h3>Set up the chores</h3><p>Edit the task template: categories, chores, and what the paid gigs earn.</p></div></li>
+          <li class="sc-reveal"><span class="sc-num">4</span><div><h3>Invite everyone</h3><p>Send invite links. Turn kids into kid accounts so they see only their own chart.</p></div></li>
+          <li class="sc-reveal"><span class="sc-num">5</span><div><h3>Tick, archive, pay out</h3><p>Kids tick chores all week. On Monday the week archives and you tick <strong>Paid</strong>.</p></div></li>
         </ol>
       </div>
     </section>
 
     <!-- SCREENSHOTS -->
-    <section class="section alt" id="screens">
-      <div class="wrap">
-        <div class="section-head reveal">
+    <section class="sc-section sc-alt" id="screens">
+      <div class="sc-wrap">
+        <div class="sc-section-head sc-reveal">
           <h2>See it in action</h2>
           <p>Real screenshots from version 2.5. Tap any picture to enlarge it.</p>
         </div>
-        <div class="shot-tabs" role="tablist" aria-label="Screenshot groups">
+        <div class="sc-shot-tabs" role="tablist" aria-label="Screenshot groups">
           <button role="tab" aria-selected="true" data-group="desktop">On the computer</button>
           <button role="tab" aria-selected="false" data-group="phone">On the phone</button>
           <button role="tab" aria-selected="false" data-group="parents">For parents</button>
         </div>
-        <div class="shots" data-group="desktop">
+        <div class="sc-shots" data-group="desktop">
           <figure><button type="button"><img loading="lazy" src="images/chart.png" alt="The chore chart for one kid with ticks and weekly earnings"></button><figcaption>The weekly chart</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/edit-mode.png" alt="Edit mode with personal-task controls"></button><figcaption>Editing a kid's chores</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/past-week.png" alt="A past week with buttons to move between weeks and restore it"></button><figcaption>Past weeks</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/dark-mode.png" alt="The chart in dark mode"></button><figcaption>Dark mode</figcaption></figure>
         </div>
-        <div class="shots tall" data-group="phone" hidden>
+        <div class="sc-shots sc-tall" data-group="phone" hidden>
           <figure><button type="button"><img loading="lazy" src="images/mobile-chart.png" alt="The chart on a phone, as cards"></button><figcaption>Phone layout</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/kid-account.png" alt="A kid account showing only one kid's chart"></button><figcaption>Kid account</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/offline.png" alt="The offline banner in the installed app"></button><figcaption>Works offline</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/login.png" alt="The login screen"></button><figcaption>Sign in</figcaption></figure>
         </div>
-        <div class="shots" data-group="parents" hidden>
+        <div class="sc-shots" data-group="parents" hidden>
           <figure><button type="button"><img loading="lazy" src="images/earnings.png" alt="Earnings history with per-kid totals and Paid tick boxes"></button><figcaption>Earnings &amp; paying out</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/settings.png" alt="Family settings with members and auto-archive"></button><figcaption>Members &amp; auto-archive</figcaption></figure>
           <figure><button type="button"><img loading="lazy" src="images/settings-members.png" alt="The shared task template"></button><figcaption>The task template</figcaption></figure>
@@ -197,19 +584,19 @@
     </section>
 
     <!-- ROLES -->
-    <section class="section" id="roles">
-      <div class="wrap narrow">
-        <div class="section-head reveal">
+    <section class="sc-section" id="roles">
+      <div class="sc-wrap sc-narrow">
+        <div class="sc-section-head sc-reveal">
           <h2>Who can do what</h2>
           <p>Parents run the show. Members help out. Kids tick their own boxes.</p>
         </div>
-        <div class="role-pick reveal" role="radiogroup" aria-label="Highlight a role">
+        <div class="sc-role-pick sc-reveal" role="radiogroup" aria-label="Highlight a role">
           <button type="button" role="radio" aria-checked="true" data-col="1">👩 Parent</button>
           <button type="button" role="radio" aria-checked="false" data-col="2">🧑 Member</button>
           <button type="button" role="radio" aria-checked="false" data-col="3">🧒 Kid account</button>
         </div>
-        <div class="table-wrap reveal">
-          <table class="roles" data-hl="1">
+        <div class="sc-table-wrap sc-reveal">
+          <table class="sc-roles" data-hl="1">
             <thead><tr><th scope="col">Action</th><th scope="col">Parent</th><th scope="col">Member</th><th scope="col">Kid</th></tr></thead>
             <tbody>
               <tr><th scope="row">Tick boxes</th><td>✅ all kids</td><td>✅ all kids</td><td>✅ own chart</td></tr>
@@ -227,21 +614,21 @@
     </section>
 
     <!-- INSTALL -->
-    <section class="section alt" id="install">
-      <div class="wrap install-grid">
-        <div class="reveal">
+    <section class="sc-section sc-alt" id="install">
+      <div class="sc-wrap sc-install-grid">
+        <div class="sc-reveal">
           <h2>Install on your site</h2>
-          <ol class="plain-steps">
-            <li>Download the latest <strong>super-star-chore-chart.zip</strong> from <a href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>GitHub Releases</a>.</li>
+          <ol class="sc-plain-steps">
+            <li>Download the latest <strong>super-star-chore-chart.zip</strong> from <a href="https://github.com/qrussell/super-star-chore-chart/releases/latest" target="_top" data-download>GitHub Releases</a>.</li>
             <li>In WordPress, go to <strong>Plugins → Add New → Upload Plugin</strong>, upload the ZIP and click <strong>Activate</strong>.</li>
             <li>Open <strong>/chore-chart/</strong> on your site. Or put the shortcode on any page:
-              <span class="code-line"><code>[chore_chart]</code><button type="button" class="copy" data-copy="[chore_chart]">Copy</button></span>
+              <span class="sc-code-line"><code>[chore_chart]</code><button type="button" class="sc-copy" data-copy="[chore_chart]">Copy</button></span>
             </li>
             <li>Set <strong>Settings → Permalinks</strong> to <em>Post name</em> so invite and reset links work.</li>
           </ol>
-          <p class="muted">Updates show up in your WordPress dashboard like any other plugin. Site options live under <strong>Settings → Chore Chart</strong>.</p>
+          <p class="sc-muted">Updates show up in your WordPress dashboard like any other plugin. Site options live under <strong>Settings → Chore Chart</strong>.</p>
         </div>
-        <aside class="req-card reveal">
+        <aside class="sc-req-card sc-reveal">
           <h3>Requirements</h3>
           <ul>
             <li><span>WordPress</span><strong>6.4 or later</strong></li>
@@ -250,17 +637,17 @@
             <li><span>Licence</span><strong>GPLv2 or later</strong></li>
             <li><span>Latest version</span><strong data-version>v2.5.0</strong></li>
           </ul>
-          <a class="btn btn-gold btn-block" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>⬇ Download</a>
-          <a class="btn btn-ghost btn-block" href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md">📖 Read the user guide</a>
+          <a class="sc-btn sc-btn-gold sc-btn-block" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" target="_top" data-download><svg class="sc-i" aria-hidden="true"><use href="#sc-i-download"/></svg> Download</a>
+          <a class="sc-btn sc-btn-ghost sc-btn-block" href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md" target="_top"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-book"/></svg> Read the user guide</a>
         </aside>
       </div>
     </section>
 
     <!-- FAQ -->
-    <section class="section" id="faq">
-      <div class="wrap narrow">
-        <div class="section-head reveal"><h2>Questions</h2></div>
-        <div class="faq reveal">
+    <section class="sc-section" id="faq">
+      <div class="sc-wrap sc-narrow">
+        <div class="sc-section-head sc-reveal"><h2>Questions</h2></div>
+        <div class="sc-faq sc-reveal">
           <details><summary>Do my kids need WordPress accounts?</summary><p>No. The chore chart has its own sign-in, completely separate from WordPress users. Family members never see your WordPress dashboard.</p></details>
           <details><summary>Is there an app to download?</summary><p>No app store needed. Open the chart in Safari or Chrome and tap <strong>📱 Install App</strong>. On iPhone, use Share → <strong>Add to Home Screen</strong>. It opens full screen like any other app.</p></details>
           <details><summary>Can kids cheat and tick each other's chores?</summary><p>Not with kid accounts. A kid account sees only its own chart and can't change tasks, settings or other kids' boxes.</p></details>
@@ -273,40 +660,426 @@
     </section>
 
     <!-- CTA -->
-    <section class="cta-band">
-      <div class="wrap cta-inner reveal">
+    <section class="sc-cta-band">
+      <div class="sc-wrap sc-cta-inner sc-reveal">
         <h2>Ready to make chores a little more fun?</h2>
-        <div class="cta-row">
-          <a class="btn btn-gold" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" data-download>⬇ Download <span data-version>v2.5.0</span></a>
-          <a class="btn btn-light" href="https://github.com/qrussell/super-star-chore-chart">★ Star on GitHub</a>
+        <div class="sc-cta-row">
+          <a class="sc-btn sc-btn-gold" href="https://github.com/qrussell/super-star-chore-chart/releases/latest" target="_top" data-download><svg class="sc-i" aria-hidden="true"><use href="#sc-i-download"/></svg> Download <span data-version>v2.5.0</span></a>
+          <a class="sc-btn sc-btn-light" href="https://github.com/qrussell/super-star-chore-chart" target="_top"><svg class="sc-i" aria-hidden="true"><use href="#sc-i-github"/></svg> Star on GitHub</a>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="wrap foot-inner">
+  <footer class="sc-footer">
+    <div class="sc-wrap sc-foot-inner">
       <div>
-        <div class="brand"><span aria-hidden="true">⭐</span> Super Star Chore Chart</div>
-        <p class="muted">Made with ❤️ by Quentin Russell to help families build responsibility and teamwork. Open source under the GPLv2 or later.</p>
+        <div class="sc-brand"><span aria-hidden="true">⭐</span> Super Star Chore Chart</div>
+        <p class="sc-muted">Made by Quentin Russell to help families build responsibility and teamwork. Open source under the GPLv2 or later.</p>
       </div>
-      <nav class="foot-links" aria-label="Footer">
-        <a href="https://github.com/qrussell/super-star-chore-chart">Source code</a>
-        <a href="https://github.com/qrussell/super-star-chore-chart/releases">Releases</a>
-        <a href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md">User guide</a>
-        <a href="https://github.com/qrussell/super-star-chore-chart/issues">Report an issue</a>
-        <a href="https://cielocloud.org/plugins/chorechart/">Cielo Cloud Plugins</a>
+      <nav class="sc-foot-links" aria-label="Footer">
+        <a href="https://github.com/qrussell/super-star-chore-chart" target="_top">Source code</a>
+        <a href="https://github.com/qrussell/super-star-chore-chart/releases" target="_top">Releases</a>
+        <a href="https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md" target="_top">User guide</a>
+        <a href="https://github.com/qrussell/super-star-chore-chart/issues" target="_top">Report an issue</a>
+        <a href="https://cielocloud.org/plugins/chorechart/" target="_top">Cielo Cloud Plugins</a>
       </nav>
     </div>
   </footer>
 
-  <dialog class="lightbox" aria-label="Screenshot">
-    <button type="button" class="lb-close" aria-label="Close">✕</button>
+  <dialog class="sc-lightbox" aria-label="Screenshot">
+    <button type="button" class="sc-lb-close" aria-label="Close">✕</button>
     <img alt="">
-    <p class="lb-cap"></p>
+    <p class="sc-lb-cap"></p>
   </dialog>
 
-  <canvas class="confetti" aria-hidden="true"></canvas>
-  <script src="site/app.js" defer></script>
+  <canvas class="sc-confetti" aria-hidden="true"></canvas>
+  <script>
+/* Super Star Chore Chart: project website scripts.
+   Everything here runs in the visitor's browser. Nothing is sent anywhere,
+   except one read-only request to the GitHub API for the latest version number. */
+(function () {
+  'use strict';
+
+  var REPO = 'qrussell/super-star-chore-chart';
+  var root = document.documentElement;
+  root.classList.add('sc-js');
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function $(sel, ctx) { return (ctx || document).querySelector(sel); }
+  function $all(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
+  function money(n) { return '$' + n.toFixed(2); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ── Theme: Auto → Light → Dark (applied by the script in <head>) ── */
+  var themeBtn = $('.sc-theme-btn');
+  var NEXT = { auto: 'light', light: 'dark', dark: 'auto' };
+  var LABEL = { auto: 'Theme: Auto (follows your device). Switch to Light', light: 'Theme: Light. Switch to Dark', dark: 'Theme: Dark. Switch to Auto' };
+  function syncThemeBtn() {
+    if (!themeBtn || !window.scTheme) return;
+    var m = window.scTheme.get();
+    themeBtn.setAttribute('aria-label', LABEL[m]);
+    themeBtn.title = 'Theme: ' + m.charAt(0).toUpperCase() + m.slice(1);
+  }
+  if (themeBtn && window.scTheme) {
+    themeBtn.addEventListener('click', function () { window.scTheme.set(NEXT[window.scTheme.get()]); syncThemeBtn(); });
+    window.scTheme.onchange = syncThemeBtn;
+    syncThemeBtn();
+  }
+
+  /* ── Phone menu ────────────────────────────────────────── */
+  var header = $('.site-header'), menuBtn = $('.sc-menu-btn'), nav = $('#site-nav');
+  function setMenu(open, focusBtn) {
+    header.classList.toggle('sc-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+    if (!open && focusBtn) menuBtn.focus();
+  }
+  if (header && menuBtn && nav) {
+    menuBtn.addEventListener('click', function () { setMenu(!header.classList.contains('sc-open')); });
+    $all('a', nav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && header.classList.contains('sc-open')) setMenu(false, true);
+    });
+  }
+
+  /* ── Active section in the nav ─────────────────────────── */
+  var navLinks = nav ? $all('a[href^="#"]', nav) : [];
+  if ('IntersectionObserver' in window && navLinks.length) {
+    var byId = {};
+    navLinks.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        navLinks.forEach(function (a) { a.classList.remove('sc-active'); a.removeAttribute('aria-current'); });
+        var a = byId[e.target.id];
+        if (a) { a.classList.add('sc-active'); a.setAttribute('aria-current', 'true'); }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    $all('main section[id]').forEach(function (s) { spy.observe(s); });
+  }
+
+  /* ── Reveal on scroll ──────────────────────────────────── */
+  var reveals = $all('.sc-reveal');
+  if ('IntersectionObserver' in window && !reduceMotion) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('sc-in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    reveals.forEach(function (el, i) { el.style.transitionDelay = (i % 4) * 70 + 'ms'; io.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add('sc-in'); });
+  }
+
+  /* ── Latest release from GitHub ────────────────────────── */
+  fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.tag_name) return;
+      var v = rel.tag_name.charAt(0) === 'v' ? rel.tag_name : 'v' + rel.tag_name;
+      $all('[data-version]').forEach(function (el) { el.textContent = v; });
+      var zip = (rel.assets || []).filter(function (a) { return /\.zip$/i.test(a.name); })[0];
+      if (zip) $all('[data-download]').forEach(function (a) { a.href = zip.browser_download_url; });
+    })
+    .catch(function () { /* keep the built-in fallback */ });
+
+  /* ── Copy buttons ──────────────────────────────────────── */
+  $all('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var done = function () { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute('data-copy')).then(done, done); else done();
+    });
+  });
+
+  /* ── Screenshot tabs + lightbox ────────────────────────── */
+  var shotTabs = $all('.sc-shot-tabs [role="tab"]');
+  shotTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var g = tab.getAttribute('data-group');
+      shotTabs.forEach(function (t) { t.setAttribute('aria-selected', String(t === tab)); });
+      $all('.sc-shots').forEach(function (s) { s.hidden = s.getAttribute('data-group') !== g; });
+    });
+  });
+  var lb = $('.sc-lightbox');
+  if (lb && typeof lb.showModal === 'function') {
+    $all('.sc-shots button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var img = $('img', b);
+        $('img', lb).src = img.src;
+        $('img', lb).alt = img.alt;
+        $('.sc-lb-cap', lb).textContent = $('figcaption', b.parentNode).textContent;
+        lb.showModal();
+      });
+    });
+    $('.sc-lb-close', lb).addEventListener('click', function () { lb.close(); });
+    lb.addEventListener('click', function (e) { if (e.target === lb) lb.close(); });
+  } else {
+    $all('.sc-shots button').forEach(function (b) {
+      b.addEventListener('click', function () { window.open($('img', b).src, '_blank', 'noopener'); });
+    });
+  }
+
+  /* ── Roles table highlight ─────────────────────────────── */
+  var roleBtns = $all('.sc-role-pick button');
+  roleBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      roleBtns.forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); });
+      $('.sc-roles').setAttribute('data-hl', b.getAttribute('data-col'));
+    });
+  });
+
+  /* ── Confetti ──────────────────────────────────────────── */
+  var canvas = $('.sc-confetti'), ctx = canvas && canvas.getContext('2d'), parts = [], raf = 0;
+  function confetti(x, y, count) {
+    if (!ctx || reduceMotion) return;
+    var colors = ['#fbbf24', '#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#a78bfa'];
+    for (var i = 0; i < count; i++) {
+      var a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 6;
+      parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 4, r: 3 + Math.random() * 4,
+        c: colors[i % colors.length], life: 60 + Math.random() * 40, rot: Math.random() * 6, star: Math.random() < 0.35 });
+    }
+    if (!raf) tick();
+  }
+  function drawStar(r) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var rr = i % 2 ? r * 0.45 : r, a = i * Math.PI / 5 - Math.PI / 2;
+      ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  function tick() {
+    var dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== innerWidth * dpr) { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(function (p) { return p.life > 0; });
+    parts.forEach(function (p) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.99; p.life--; p.rot += 0.1;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, p.life / 30); ctx.fillStyle = p.c;
+      if (p.star) drawStar(p.r * 1.6); else ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+      ctx.restore();
+    });
+    raf = parts.length ? requestAnimationFrame(tick) : 0;
+    if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
+  }
+
+  /* ── Interactive demo chart ────────────────────────────── */
+  var demo = $('#demo-app');
+  if (!demo) return;
+
+  var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  var todayIdx = (new Date().getDay() + 6) % 7;
+
+  function monday(offsetWeeks) {
+    var d = new Date(); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - todayIdx + 7 * (offsetWeeks || 0));
+    return d;
+  }
+  function weekLabel(start) {
+    var end = new Date(start); end.setDate(end.getDate() + 6);
+    var f = function (d) { return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+    return f(start) + ' – ' + f(end);
+  }
+  function pattern(bits) { return bits.split('').map(function (b) { return b === '1'; }); }
+
+  function freshState() {
+    var mk = function (name, rows) {
+      return { name: name, cats: [
+        { name: 'Personal Care & Gear', paid: false, tasks: [
+          { name: 'Make my bed', checks: pattern(rows[0]) },
+          { name: 'Brush teeth (morning & night)', checks: pattern(rows[1]) },
+          { name: 'Pack my backpack', checks: pattern(rows[2]) }
+        ] },
+        { name: 'Kitchen Crew', paid: false, tasks: [
+          { name: 'Set the dinner table', checks: pattern(rows[3]) },
+          { name: 'Clear my dishes', checks: pattern(rows[4]) }
+        ] },
+        { name: 'Brain & Bonus Gigs 💡', paid: true, tasks: [
+          { name: 'Read for 20 minutes', amount: 0.25, unit: 'day', checks: pattern(rows[5]) },
+          { name: 'Take out the trash', amount: 1.00, unit: 'day', checks: pattern(rows[6]) },
+          { name: 'Wash the car', amount: 5.00, unit: 'flat', checks: pattern(rows[7]) }
+        ] }
+      ] };
+    };
+    return {
+      kid: 0,
+      role: 'admin',
+      week: 0,
+      kids: [
+        mk('Emma', ['1110000', '1101000', '1011000', '1110000', '1101000', '1011000', '0111000', '0000000']),
+        mk('Noah', ['1100000', '1110000', '0100000', '1010000', '1100000', '1100000', '1000000', '0000000'])
+      ],
+      history: []
+    };
+  }
+
+  var state = freshState();
+
+  function taskEarned(t) {
+    var done = t.checks.filter(Boolean).length;
+    return t.unit === 'flat' ? (done > 0 ? t.amount : 0) : done * t.amount;
+  }
+  function kidTotal(kid) {
+    return kid.cats.reduce(function (sum, c) {
+      return sum + (c.paid ? c.tasks.reduce(function (s, t) { return s + taskEarned(t); }, 0) : 0);
+    }, 0);
+  }
+  function kidStars(kid) {
+    // A star for every day on which every task is ticked.
+    var stars = 0;
+    for (var d = 0; d < 7; d++) {
+      var all = kid.cats.every(function (c) { return c.tasks.every(function (t) { return t.unit === 'flat' || t.checks[d]; }); });
+      if (all) stars++;
+    }
+    return stars;
+  }
+  function visibleKids() {
+    return state.role === 'kid' ? [1] : state.kids.map(function (_, i) { return i; });
+  }
+
+  var tabsEl = $('.sc-demo-tabs', demo), chartEl = $('.sc-chart', demo), totalEl = $('[data-total]', demo);
+  var earnEl = $('.sc-demo-earnings', demo), earnBtn = $('[data-act="earnings"]', demo), archiveBtn = $('[data-act="archive"]', demo);
+  var toastEl = $('.sc-toast', demo), toastTimer;
+
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add('sc-show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('sc-show'); }, 2600);
+  }
+
+  function renderTabs() {
+    tabsEl.innerHTML = visibleKids().map(function (i) {
+      var k = state.kids[i], s = kidStars(k);
+      return '<button type="button" role="tab" class="sc-kid-tab" data-kid="' + i + '" aria-selected="' + (i === state.kid) + '">' +
+        esc(k.name) + (s ? ' <span class="sc-stars" aria-label="' + s + ' perfect days">' + '★'.repeat(s) + '</span>' : '') + '</button>';
+    }).join('');
+  }
+
+  function renderChart() {
+    var kid = state.kids[state.kid];
+    var canTick = state.role === 'admin' || state.kid === 1;
+    var html = '<div class="sc-row sc-head" role="row"><div role="columnheader">Task</div>' +
+      DAYS.map(function (d) { return '<div role="columnheader">' + d + '</div>'; }).join('') + '<div role="columnheader">Total</div></div>';
+    kid.cats.forEach(function (c, ci) {
+      html += '<div class="sc-row sc-cat" role="row"><div role="rowheader">' + (ci + 1) + '. ' + esc(c.name) +
+        (c.paid ? '<span class="sc-badge sc-paid">💰 Paid</span>' : '<span class="sc-badge">Team Duty</span>') + '</div></div>';
+      c.tasks.forEach(function (t, ti) {
+        var rate = c.paid ? (t.unit === 'flat' ? '<small>– ' + money(t.amount) + '/flat</small>' : '<small>' + money(t.amount) + '/day</small>') : '';
+        html += '<div class="sc-row sc-task-row' + (c.paid ? ' sc-paid' : '') + '" role="row"><div class="sc-task" role="rowheader">' +
+          (c.paid ? '<span class="sc-dollar">$</span>' : '') + esc(t.name) + rate + '</div>';
+        t.checks.forEach(function (on, d) {
+          html += '<div class="sc-cell" role="gridcell"><span class="sc-day-label" aria-hidden="true">' + DAYS[d] + '</span>' +
+            '<button type="button" class="sc-chk' + (d === todayIdx && state.week === 0 ? ' sc-today' : '') + '" role="checkbox" aria-checked="' + on + '" ' +
+            'aria-label="' + esc(t.name) + ', ' + DAYS[d] + '" data-c="' + ci + '" data-t="' + ti + '" data-d="' + d + '"' + (canTick ? '' : ' disabled') + '>✓</button></div>';
+        });
+        html += '<div class="sc-tot' + (c.paid ? '' : ' sc-dash') + '" role="gridcell">' + (c.paid ? money(taskEarned(t)) : '—') + '</div></div>';
+      });
+    });
+    chartEl.innerHTML = html;
+    $('[data-kidname]', demo).textContent = kid.name;
+    totalEl.textContent = money(kidTotal(kid));
+  }
+
+  function renderEarnings() {
+    var kids = visibleKids();
+    var cards = kids.map(function (i) {
+      var earned = 0, paid = 0;
+      state.history.forEach(function (w) { earned += w.totals[i]; if (w.paid[i]) paid += w.totals[i]; });
+      return '<div class="sc-earn-card"><strong>' + esc(state.kids[i].name) + '</strong>Earned ' + money(earned) +
+        ' · Paid ' + money(paid) + '<br><span class="sc-owed">Still owed ' + money(earned - paid) + '</span></div>';
+    }).join('');
+    $('.sc-earn-cards', earnEl).innerHTML = cards;
+    var head = '<tr><th>Week</th>' + kids.map(function (i) { return '<th>' + esc(state.kids[i].name) + '</th>'; }).join('') + '</tr>';
+    $('.sc-earn-table thead', earnEl).innerHTML = head;
+    var rows = '<tr style="opacity:.6"><td>' + weekLabel(monday(state.week)) + ' <em>(in progress)</em></td>' +
+      kids.map(function (i) { return '<td>' + money(kidTotal(state.kids[i])) + '</td>'; }).join('') + '</tr>';
+    state.history.slice().reverse().forEach(function (w, ri) {
+      var wi = state.history.length - 1 - ri;
+      rows += '<tr><td>' + w.label + '</td>' + kids.map(function (i) {
+        return '<td>' + money(w.totals[i]) + ' <label><input type="checkbox" data-w="' + wi + '" data-k="' + i + '"' +
+          (w.paid[i] ? ' checked' : '') + (state.role === 'admin' ? '' : ' disabled') + '> Paid</label></td>';
+      }).join('') + '</tr>';
+    });
+    $('.sc-earn-table tbody', earnEl).innerHTML = rows;
+  }
+
+  function render() {
+    if (visibleKids().indexOf(state.kid) < 0) state.kid = visibleKids()[0];
+    $('[data-week]', demo).textContent = weekLabel(monday(state.week));
+    archiveBtn.disabled = state.role !== 'admin';
+    archiveBtn.title = state.role === 'admin' ? '' : 'Only parents can archive the week';
+    renderTabs(); renderChart();
+    if (!earnEl.hidden) renderEarnings();
+  }
+
+  tabsEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.sc-kid-tab'); if (!b) return;
+    state.kid = Number(b.getAttribute('data-kid')); render();
+  });
+
+  chartEl.addEventListener('click', function (e) {
+    var b = e.target.closest('.sc-chk'); if (!b || b.disabled) return;
+    var kid = state.kids[state.kid];
+    var c = Number(b.getAttribute('data-c')), t = Number(b.getAttribute('data-t')), d = Number(b.getAttribute('data-d'));
+    var task = kid.cats[c].tasks[t];
+    var before = kidTotal(kid), starsBefore = kidStars(kid);
+    task.checks[d] = !task.checks[d];
+    var rect = b.getBoundingClientRect();
+    render();
+    if (kidTotal(kid) > before) {
+      totalEl.classList.remove('sc-bump'); void totalEl.offsetWidth; totalEl.classList.add('sc-bump');
+      toast('+' + money(kidTotal(kid) - before) + ' for ' + kid.name + ' 🎉');
+    }
+    if (task.checks[d]) confetti(rect.left + rect.width / 2, rect.top + rect.height / 2, 14);
+    if (kidStars(kid) > starsBefore) {
+      confetti(innerWidth / 2, innerHeight / 3, 140);
+      toast('⭐ Super star! ' + kid.name + ' did every chore on ' + DAYS[d] + '!');
+    }
+    var nb = chartEl.querySelector('.sc-chk[data-c="' + c + '"][data-t="' + t + '"][data-d="' + d + '"]');
+    if (nb) nb.focus();
+  });
+
+  earnBtn.addEventListener('click', function () {
+    earnEl.hidden = !earnEl.hidden;
+    earnBtn.setAttribute('aria-expanded', String(!earnEl.hidden));
+    if (!earnEl.hidden) renderEarnings();
+  });
+  earnEl.addEventListener('change', function (e) {
+    var i = e.target; if (!i.matches('input[data-w]')) return;
+    state.history[Number(i.getAttribute('data-w'))].paid[Number(i.getAttribute('data-k'))] = i.checked;
+    renderEarnings();
+    if (i.checked) toast('Marked as paid 💸');
+  });
+
+  archiveBtn.addEventListener('click', function () {
+    if (state.role !== 'admin') return;
+    state.history.push({
+      label: weekLabel(monday(state.week)),
+      totals: state.kids.map(kidTotal),
+      paid: state.kids.map(function () { return false; })
+    });
+    state.kids.forEach(function (k) { k.cats.forEach(function (c) { c.tasks.forEach(function (t) { t.checks = t.checks.map(function () { return false; }); }); }); });
+    state.week++;
+    render();
+    toast('🗄 Week archived. A fresh week has started.');
+    if (earnEl.hidden) earnBtn.click();
+  });
+
+  $('[data-act="reset"]', demo).addEventListener('click', function () {
+    var role = state.role; state = freshState(); state.role = role; render(); toast('Demo reset');
+  });
+
+  $('[data-role]', demo).addEventListener('change', function (e) {
+    state.role = e.target.value;
+    state.kid = state.role === 'kid' ? 1 : state.kid;
+    render();
+    toast(state.role === 'kid' ? "Now viewing as Noah's kid account: only his chart" : 'Now viewing as a parent');
+  });
+
+  render();
+})();
+
+  </script>
 </body>
 </html>

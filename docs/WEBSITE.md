@@ -6,9 +6,7 @@ https://qrussell.github.io/super-star-chore-chart/ redirects there).
 
 | File | What it is |
 |---|---|
-| `docs/index.html` | The page: hero, live demo, features, screenshots, roles, install, FAQ |
-| `docs/site/style.css` | Styles, with light and dark mode |
-| `docs/site/app.js` | The interactive demo chart, theme toggle, screenshot gallery and confetti |
+| `docs/index.html` | The whole page, with its CSS and JavaScript inline: hero, live demo, features, screenshots, roles, install, FAQ, theme switch and phone menu |
 | `docs/site/hero.webp`, `og.jpg`, `favicon.png` | Artwork, social-share image and icon |
 | `docs/images/*.png` | The screenshots, shared with the user guide |
 | `docs/.nojekyll` | Tells GitHub Pages to serve the files as they are, without Jekyll |
@@ -62,6 +60,14 @@ Everything runs in the visitor's browser; GitHub Pages only serves files.
 - **Latest version:** the page asks the GitHub API for the latest release and updates the
   version labels and download buttons. If that fails, the links fall back to the
   Releases page.
-- **Theme:** follows the device's light or dark setting, with a toggle that remembers
-  the choice in the visitor's browser.
+- **Theme:** Auto (follows the device), Light or Dark. The header button cycles through them
+  and remembers the choice in the visitor's browser. `?theme=light|dark|auto` (or
+  `?igp_scheme=`) in the address overrides it. When the page is embedded in WordPress by
+  Integrate GitHub Pages, the switch is hidden and the WordPress page sets the theme.
+- **Header:** sticky on desktop. At 860px and narrower it scrolls away with the page and the
+  section links fold into a menu button (Escape closes it).
+
+The page follows the `github-pages-showcase` skill: CSS classes use the `sc-` prefix, links that
+leave the page open with `target="_top"`, and headings set their own colours so a WordPress theme
+can't override them when embedded.
 - Animations are turned off for visitors who ask their device for reduced motion.
