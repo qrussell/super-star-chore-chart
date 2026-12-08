@@ -8,7 +8,7 @@ Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A secure, mobile-first app experience that transforms your WordPress site into a private organization hub for managing and paying out tasks for families and small groups.
+A private, mobile-first chore chart for families: daily tasks, allowance earnings and kid accounts on your own WordPress site.
 
 == Description ==
 
@@ -23,7 +23,7 @@ Super Star Chore Chart adds a family chore chart to any page with the `[chore_ch
 * Earnings history with "Paid" marks, so you know what each kid is still owed.
 * Optional automatic archiving every Monday morning.
 
-A full user guide with screenshots is in docs/USER_GUIDE.md.
+A full user guide with screenshots is at https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md. Website: https://chore-chart.cielocloud.org/
 
 Family roles: whoever creates a family, or joins with the family password, is a family admin (parent). People who join through an invite link are members: they can tick boxes and edit personal tasks, but can't change the template, kids, archives, invites or the family password. Admins can change roles, link a member to one kid as a kid account, and remove members under Edit Settings.
 
@@ -56,6 +56,14 @@ Auto-archive is off by default; turn it on in Edit Settings. It runs on WP-Cron,
 = Is data removed when I delete the plugin? =
 
 Only if you tick "Delete all families, app users and chart history when the plugin is deleted" under Settings → Chore Chart.
+
+== External services ==
+
+= Plugin updates from GitHub =
+
+The plugin checks for new versions on GitHub, in the public repository https://github.com/qrussell/super-star-chore-chart, when WordPress checks for updates (about twice a day) and when you open Dashboard → Updates. It asks the GitHub API for the latest release and, when you update, downloads super-star-chore-chart.zip from that release. When an administrator opens View details for the plugin, it also loads this readme and the screenshots, banner and icon from raw.githubusercontent.com. Only the request itself is sent, with your server's (or the administrator's browser's) IP address and, as for any request WordPress makes, your WordPress version and site address. GitHub Terms of Service: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service. GitHub Privacy Statement: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
+
+No family, chart or user data is ever sent anywhere.
 
 == Screenshots ==
 

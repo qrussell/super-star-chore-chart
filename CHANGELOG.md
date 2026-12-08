@@ -2,6 +2,12 @@
 
 All notable changes to Super Star Chore Chart. Each version's section is published word for word as the release notes on GitLab and GitHub.
 
+## Unreleased
+
+### New
+
+- **A complete View details listing.** Plugins → View details now shows the same tabs as a plugin from WordPress.org: Description, Installation, FAQ, Screenshots with pictures, and Changelog, with the plugin's banner, icon, requirements and contributors. It is built from the released readme.txt and the images in the repository. (Reviews and ratings only exist for plugins hosted on WordPress.org.)
+
 ## 2.5.0 (2026-12-01)
 
 A big update for families: kid accounts, an earnings history, offline use, and many security fixes for logins and passwords.
