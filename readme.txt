@@ -4,7 +4,7 @@ Tags: chores, family, chore chart, allowance, pwa
 Requires at least: 6.4
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,6 +75,9 @@ No family, chart or user data is ever sent anywhere.
 6. Settings → Chore Chart in WordPress admin.
 
 == Changelog ==
+
+= 2.5.1 =
+* Feature: Plugins → View details shows the full listing: Description, Installation, FAQ, Screenshots and Changelog tabs, with the banner and icon.
 
 = 2.5.0 =
 * Feature: kid accounts, so a family member sees and ticks only their own chart.

@@ -2,7 +2,9 @@
 
 All notable changes to Super Star Chore Chart. Each version's section is published word for word as the release notes on GitLab and GitHub.
 
-## Unreleased
+## 2.5.1 (2026-12-08)
+
+Plugins → View details now looks like a WordPress.org plugin page.
 
 ### New
 
