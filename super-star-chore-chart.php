@@ -41,6 +41,10 @@ if ( file_exists( SSCC_DIR . 'plugin-update-checker/plugin-update-checker.php' )
     );
     $sscc_update_checker->setBranch( 'main' );
     $sscc_update_checker->getVcsApi()->enableReleaseAssets( '/super-star-chore-chart\.zip$/' );
+
+    // Fills Plugins → View details (tabs, screenshots, banner, icon) from readme.txt and .wordpress-org/.
+    require_once SSCC_DIR . 'includes/class-sscc-update-details.php';
+    SSCC_Update_Details::init( $sscc_update_checker );
 }
 
 /**
