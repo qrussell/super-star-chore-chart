@@ -2,6 +2,12 @@
 
 All notable changes to Super Star Chore Chart. Each version's section is published word for word as the release notes on GitLab and GitHub.
 
+## Unreleased
+
+### Under the hood
+
+- The plugins list now shows the plugin as **By cielocloud.org**, linking to https://cielocloud.org/.
+
 ## 2.5.1 (2026-12-08)
 
 Plugins → View details now looks like a WordPress.org plugin page.
