@@ -4,7 +4,7 @@ Tags: chores, family, chore chart, allowance, pwa
 Requires at least: 6.4
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.3
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,7 @@ Super Star Chore Chart adds a family chore chart to any page with the `[chore_ch
 * Kid accounts that see and tick only their own chart.
 * Earnings history with "Paid" marks, so you know what each kid is still owed.
 * Optional automatic archiving every Monday morning.
+* Optional "Sign in with Google" for parents, using your own Google OAuth client.
 
 A full user guide with screenshots is at https://github.com/qrussell/super-star-chore-chart/blob/main/docs/USER_GUIDE.md. Website: https://chore-chart.cielocloud.org/
 
@@ -53,6 +54,10 @@ Yes. Send them an invite link, then in Edit Settings → Family members pick the
 
 Auto-archive is off by default; turn it on in Edit Settings. It runs on WP-Cron, which needs a site visit to trigger; on quiet sites set up a real cron job for wp-cron.php.
 
+= Can parents sign in with Google? =
+
+Yes, if you turn it on. It is off by default. Under Settings → Chore Chart → Sign in with Google (parents), follow the steps to create your own OAuth client in Google Cloud Console, add the redirect address shown there, then paste the client ID and secret and tick the box. The login card then shows a "Sign in with Google" button. It logs in the existing Chore Chart account with the same (verified) email; it never creates accounts. Kid accounts and guest accounts keep using email and password. Your site needs https.
+
 = Is data removed when I delete the plugin? =
 
 Only if you tick "Delete all families, app users and chart history when the plugin is deleted" under Settings → Chore Chart.
@@ -62,6 +67,10 @@ Only if you tick "Delete all families, app users and chart history when the plug
 = Plugin updates from GitHub =
 
 The plugin checks for new versions on GitHub, in the public repository https://github.com/qrussell/super-star-chore-chart, when WordPress checks for updates (about twice a day) and when you open Dashboard → Updates. It asks the GitHub API for the latest release and, when you update, downloads super-star-chore-chart.zip from that release. When an administrator opens View details for the plugin, it also loads this readme and the screenshots, banner and icon from raw.githubusercontent.com. Only the request itself is sent, with your server's (or the administrator's browser's) IP address and, as for any request WordPress makes, your WordPress version and site address. GitHub Terms of Service: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service. GitHub Privacy Statement: https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement.
+
+= Sign in with Google (optional, off by default) =
+
+Only when a site administrator turns it on and enters their own Google OAuth client. When a parent taps "Sign in with Google", their browser goes to Google's sign-in page (accounts.google.com), and Google sends them back with a one-time code. Your server then sends that code, your client ID and secret to Google (oauth2.googleapis.com) and gets back the parent's email address and whether Google has verified it. Nothing else is asked for, and nothing about the family or chart is sent to Google. Google Terms of Service: https://policies.google.com/terms. Google Privacy Policy: https://policies.google.com/privacy.
 
 No family, chart or user data is ever sent anywhere.
 
@@ -75,6 +84,10 @@ No family, chart or user data is ever sent anywhere.
 6. Settings → Chore Chart in WordPress admin.
 
 == Changelog ==
+
+= 2.6.0 =
+* Feature: optional "Sign in with Google" for parents, off by default; the site owner enters their own Google OAuth client under Settings → Chore Chart.
+* Fix: the loading spinner animates again and the stylesheet's rules no longer sit inside the page body rule.
 
 = 2.5.3 =
 * Feature: tick chores while offline; ticks are kept on the device and sent when the connection comes back.

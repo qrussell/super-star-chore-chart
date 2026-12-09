@@ -2,6 +2,18 @@
 
 All notable changes to Super Star Chore Chart. Each version's section is published word for word as the release notes on GitLab and GitHub.
 
+## 2.6.0 (2026-12-09)
+
+Parents can sign in with their Google account, if the site owner turns it on.
+
+### New
+
+- **Sign in with Google for parents (optional, off by default).** Under Settings → Chore Chart → Sign in with Google (parents), create your own OAuth client in Google Cloud Console, add the redirect address shown on that page, then paste the client ID and secret and tick the box. The chart's login card then shows a **Sign in with Google** button for parents. It logs in the existing Chore Chart account whose email matches the Google account's verified email; it never creates accounts. Kid accounts and guest accounts can't use it and keep using email and password. Your site needs https.
+
+### Fixes
+
+- The loading spinner animates again. An unclosed rule near the top of the stylesheet had nested the rest of the file inside it, which dropped the animation and could stop some styles from applying.
+
 ## 2.5.3 (2026-12-09)
 
 Tick chores without a connection: ticks made offline are kept on the device and sent when you're back online.
