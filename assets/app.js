@@ -209,7 +209,8 @@ initTheme();
       }));
     });
   }
-  const pendingKeys = () => new Set(readOutbox().map(boxKey));
+  // Ticks still waiting after a moment (so a normal tick, sent at once, never shows the mark).
+  const pendingKeys = () => new Set(readOutbox().filter(o => Date.now() - (o.at || 0) > 1500).map(boxKey));
   let renderPending = new Set(); // filled once per renderChart()
 
   function flushOutbox() {
@@ -974,6 +975,7 @@ initTheme();
           queueTick(kid.id, task.id, day, task.checks[day], before);
           refreshSyncUi();
           flushOutbox();
+          setTimeout(refreshSyncUi, 1600); // mark it if it's still waiting
         }
         
         const earn = app().querySelector('.sscc-earnings-total');

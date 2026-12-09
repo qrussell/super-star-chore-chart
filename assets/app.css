@@ -723,9 +723,8 @@ body {
 .sscc-modal input, .sscc-modal select { box-sizing: border-box; }
 
 /* ── Offline ticks waiting to be sent ────────────────────────────────────── */
-/* The mark appears only if a tick hasn't been sent after a moment, so normal ticks don't flicker. */
-.sscc-check.sscc-check-pending { animation: sscc-pending-mark 0s linear 1.5s forwards; }
-@keyframes sscc-pending-mark { to { outline: 2px dashed #d97706; outline-offset: 2px; } }
+/* app.js adds the mark only once a tick has waited a moment, so normal ticks don't flicker. */
+.sscc-check.sscc-check-pending { outline: 2px dashed #d97706; outline-offset: 2px; }
 .sscc-sync-banner { opacity: .9; }
 
 /* ── Unsynced changes waiting for a parent (Past Weeks) ──────────────────── */
