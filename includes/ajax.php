@@ -50,7 +50,7 @@ $sscc_actions = [
     'sscc_change_family_password', 'sscc_toggle_check',
     'sscc_update_archive', 'sscc_make_current',
     'sscc_set_paid_out', 'sscc_get_members', 'sscc_update_member', 'sscc_remove_member',
-    'sscc_save_family_settings', 'sscc_claim_account',
+    'sscc_save_family_settings', 'sscc_claim_account', 'sscc_resolve_unsynced',
 ];
 foreach ( $sscc_actions as $action ) {
     add_action( "wp_ajax_{$action}", "sscc_ajax_{$action}" );
@@ -217,26 +217,81 @@ function sscc_ajax_sscc_toggle_check() {
     }
 
     sscc_lock_family( $fid );
-    $row   = sscc_get_chart_data( $fid, 'kids' );
-    $kids  = $row ? $row['data'] : [];
-    $found = false;
-    foreach ( $kids as &$kid ) {
-        if ( ( $kid['id'] ?? '' ) !== $kid_id ) continue;
-        foreach ( $kid['categories'] as &$cat ) {
-            foreach ( $cat['tasks'] as &$task ) {
-                if ( ( $task['id'] ?? '' ) === $task_id ) {
-                    $task['checks']         = sscc_sanitize_checks( $task['checks'] ?? null );
-                    $task['checks'][ $day ] = $value;
-                    $found = true;
-                    break 3;
-                }
-            }
-        }
-    }
-    unset( $kid, $cat, $task );
 
-    if ( ! $found ) wp_send_json_error( [ 'message' => 'That task no longer exists. Reloading…', 'code' => 'conflict' ], 409 );
-    wp_send_json_success( [ 'rev' => sscc_set_chart_data( $fid, 'kids', $kids, $ctx['uid'] ) ] );
+    // Ticks made offline carry the week they were made in. If that week has been
+    // archived since, the tick doesn't change the archive: it's kept as an unsynced
+    // change for a parent to apply or discard in Past Weeks.
+    $week_of   = sanitize_text_field( wp_unslash( $_POST['week_of'] ?? '' ) );
+    $live_row  = sscc_get_chart_data( $fid, 'week_of' );
+    $live_week = $live_row ? $live_row['data'] : sscc_monday_of_week();
+    if ( $week_of !== '' && $week_of !== $live_week ) {
+        sscc_keep_unsynced_tick( $ctx, $week_of, $kid_id, $task_id, $day, $value, $live_week );
+    }
+
+    $row  = sscc_get_chart_data( $fid, 'kids' );
+    $kids = sscc_set_kid_check( $row ? $row['data'] : [], $kid_id, $task_id, $day, $value );
+    if ( $kids === null ) wp_send_json_error( [ 'message' => 'That task no longer exists. Reloading…', 'code' => 'conflict' ], 409 );
+    wp_send_json_success( [ 'rev' => sscc_set_chart_data( $fid, 'kids', $kids, $ctx['uid'] ), 'weekOf' => $live_week ] );
+}
+
+/**
+ * Store a late offline tick as an unsynced change on its archived week. Sends the
+ * JSON response and exits. The caller holds the family lock.
+ */
+function sscc_keep_unsynced_tick( $ctx, $week_of, $kid_id, $task_id, $day, $value, $live_week ) {
+    global $wpdb;
+    $fid    = $ctx['family']['id'];
+    $exists = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$wpdb->prefix}sscc_archives WHERE family_id = %d AND week_of = %s LIMIT 1", $fid, $week_of ) );
+    if ( ! $exists ) {
+        wp_send_json_error( [ 'message' => 'That week is no longer on the chart.', 'code' => 'week_archived' ], 409 );
+    }
+    $user = sscc_get_auth_user();
+    $by   = $user ? ( sscc_is_guest_email( $user['email'] ) ? 'Guest' : $user['email'] ) : '';
+    $row  = sscc_get_chart_data( $fid, 'unsynced' );
+    $list = sscc_unsynced_add( $row ? $row['data'] : [], [
+        'id'      => sscc_uid( 'u_' ),
+        'week_of' => $week_of,
+        'kid_id'  => $kid_id,
+        'task_id' => $task_id,
+        'day'     => $day,
+        'value'   => (bool) $value,
+        'by'      => $by,
+        'at'      => current_time( 'mysql' ),
+    ] );
+    sscc_set_chart_data( $fid, 'unsynced', $list, $ctx['uid'] );
+    $kids = sscc_get_chart_data( $fid, 'kids' );
+    wp_send_json_success( [ 'queued' => true, 'rev' => $kids ? $kids['rev'] : 0, 'weekOf' => $live_week ] );
+}
+
+/**
+ * A parent applies (apply=1) or discards (apply=0) unsynced changes of one archived week.
+ */
+function sscc_ajax_sscc_resolve_unsynced() {
+    global $wpdb;
+    $ctx        = sscc_check_family_admin();
+    $fid        = $ctx['family']['id'];
+    $archive_id = intval( $_POST['archive_id'] ?? 0 );
+    $ids        = array_filter( array_map( 'sanitize_text_field', explode( ',', wp_unslash( $_POST['ids'] ?? '' ) ) ) );
+    $apply      = ! empty( $_POST['apply'] ) && $_POST['apply'] !== '0';
+
+    sscc_lock_family( $fid );
+    $t   = "{$wpdb->prefix}sscc_archives";
+    $row = $wpdb->get_row( $wpdb->prepare( "SELECT week_of, archive_json FROM $t WHERE id = %d AND family_id = %d", $archive_id, $fid ) );
+    if ( ! $row ) wp_send_json_error( [ 'message' => 'Archive not found.' ] );
+
+    $list_row = sscc_get_chart_data( $fid, 'unsynced' );
+    list( $kids, $rest, $skipped ) = sscc_unsynced_resolve( $list_row ? $list_row['data'] : [], $row->week_of, $ids, $apply, json_decode( (string) $row->archive_json, true ) ?: [] );
+    if ( $apply ) {
+        $wpdb->update( $t, [ 'archive_json' => wp_json_encode( $kids ), 'earnings_json' => wp_json_encode( sscc_week_earnings( $kids ) ) ],
+            [ 'id' => $archive_id, 'family_id' => $fid ], [ '%s', '%s' ], [ '%d', '%d' ] );
+    }
+    sscc_set_chart_data( $fid, 'unsynced', $rest, $ctx['uid'] );
+    wp_send_json_success( [
+        'kids'     => $kids,
+        'earnings' => sscc_week_earnings( $kids ),
+        'unsynced' => sscc_unsynced_for_week( $rest, $row->week_of ),
+        'skipped'  => $skipped,
+    ] );
 }
 
 function sscc_ajax_sscc_save_defaults() {
@@ -322,8 +377,15 @@ function sscc_ajax_sscc_get_archives() {
     $ctx  = sscc_check_family_auth();
     // Only the list and each week's earnings: a week's full chart is loaded when it's opened.
     $rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, week_of, archived_at, earnings_json, paid_json FROM {$wpdb->prefix}sscc_archives WHERE family_id = %d ORDER BY week_of DESC", $ctx['family']['id'] ) );
-    $archives = array_map( function( $r ) {
+    // Parents also get each week's unsynced changes (late offline ticks) to review.
+    $unsynced = [];
+    if ( $ctx['family']['role'] === 'admin' ) {
+        $u        = sscc_get_chart_data( $ctx['family']['id'], 'unsynced' );
+        $unsynced = $u ? $u['data'] : [];
+    }
+    $archives = array_map( function( $r ) use ( $unsynced ) {
         return [
+            'unsynced'    => sscc_unsynced_for_week( $unsynced, $r->week_of ),
             'id'          => (int) $r->id,
             'week_of'     => $r->week_of,
             'archived_at' => $r->archived_at,

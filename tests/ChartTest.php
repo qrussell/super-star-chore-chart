@@ -151,4 +151,55 @@ final class ChartTest extends TestCase {
         $this->assertSame( 4.25, sscc_kid_earnings( $kid ) );
         $this->assertSame( [ [ 'kid_id' => 'k', 'name' => 'A', 'total' => 4.25 ] ], sscc_week_earnings( [ $kid, 'junk' ] ) );
     }
+
+    public function test_set_kid_check_sets_one_box_only() {
+        $kids = [ [ 'id' => 'k1', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ],
+                  [ 'id' => 'k2', 'name' => 'B', 'categories' => sscc_clone_defaults( $this->defs() ) ] ];
+        $out  = sscc_set_kid_check( $kids, 'k2', 't2', 'wed', true );
+        $this->assertTrue( $out[1]['categories'][1]['tasks'][0]['checks']['wed'] );
+        $this->assertFalse( $out[1]['categories'][1]['tasks'][0]['checks']['tue'] );
+        $this->assertFalse( $out[0]['categories'][1]['tasks'][0]['checks']['wed'] );
+
+        $back = sscc_set_kid_check( $out, 'k2', 't2', 'wed', false );
+        $this->assertFalse( $back[1]['categories'][1]['tasks'][0]['checks']['wed'] );
+    }
+
+    public function test_set_kid_check_returns_null_for_missing_task_kid_or_bad_day() {
+        $kids = [ [ 'id' => 'k1', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ] ];
+        $this->assertNull( sscc_set_kid_check( $kids, 'k1', 'gone', 'mon', true ) );
+        $this->assertNull( sscc_set_kid_check( $kids, 'nope', 't1', 'mon', true ) );
+        $this->assertNull( sscc_set_kid_check( $kids, 'k1', 't1', 'someday', true ) );
+    }
+
+    private function late( $id, $week, $task, $day, $value ) {
+        return [ 'id' => $id, 'week_of' => $week, 'kid_id' => 'k1', 'task_id' => $task, 'day' => $day, 'value' => $value ];
+    }
+
+    public function test_unsynced_add_keeps_one_entry_per_box_and_caps_the_list() {
+        $list = sscc_unsynced_add( [], $this->late( 'u1', '2026-12-07', 't1', 'mon', true ) );
+        $list = sscc_unsynced_add( $list, $this->late( 'u2', '2026-12-07', 't2', 'mon', true ) );
+        $list = sscc_unsynced_add( $list, $this->late( 'u3', '2026-12-07', 't1', 'mon', false ) );
+        $this->assertSame( [ 'u2', 'u3' ], array_column( $list, 'id' ) );
+        $this->assertFalse( $list[1]['value'] );
+
+        $list = sscc_unsynced_add( $list, $this->late( 'u4', '2026-11-30', 't1', 'tue', true ), 2 );
+        $this->assertSame( [ 'u3', 'u4' ], array_column( $list, 'id' ) );
+        $this->assertSame( [ 'u4' ], array_column( sscc_unsynced_for_week( $list, '2026-11-30' ), 'id' ) );
+    }
+
+    public function test_unsynced_resolve_applies_or_discards_only_the_chosen_week_and_ids() {
+        $kids = [ [ 'id' => 'k1', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ] ];
+        $list = [ $this->late( 'u1', '2026-12-07', 't1', 'mon', true ), $this->late( 'u2', '2026-12-07', 'gone', 'mon', true ),
+                  $this->late( 'u3', '2026-12-07', 't2', 'fri', true ), $this->late( 'u4', '2026-11-30', 't1', 'mon', true ) ];
+
+        list( $out, $rest, $skipped ) = sscc_unsynced_resolve( $list, '2026-12-07', [ 'u1', 'u2', 'u4' ], true, $kids );
+        $this->assertTrue( $out[0]['categories'][0]['tasks'][0]['checks']['mon'] );
+        $this->assertFalse( $out[0]['categories'][1]['tasks'][0]['checks']['fri'] ); // u3 not chosen
+        $this->assertSame( 1, $skipped );                                            // u2: task removed
+        $this->assertSame( [ 'u3', 'u4' ], array_column( $rest, 'id' ) );            // u4 is another week
+
+        list( $same, $rest2 ) = sscc_unsynced_resolve( $rest, '2026-12-07', [ 'u3' ], false, $kids );
+        $this->assertSame( $kids, $same );
+        $this->assertSame( [ 'u4' ], array_column( $rest2, 'id' ) );
+    }
 }

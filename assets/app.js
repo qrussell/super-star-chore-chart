@@ -1,5 +1,5 @@
 /* Super Star Chore Chart – Frontend (version: see SSCC.version)
- * Features: PWA (offline viewing), Light/Dark Mode, Invite Links, Kid Accounts,
+ * Features: PWA (offline viewing and offline check-offs), Light/Dark Mode, Invite Links, Kid Accounts,
  * Editable Archives, Earnings History, Template Engine
  */
 
@@ -106,11 +106,17 @@ initTheme();
     fd.append('nonce',  NONCE);
     for (const [k, v] of Object.entries(data || {})) fd.append(k, v);
     return fetch(AJAX, { method: 'POST', body: fd, credentials: 'same-origin' })
-      .then(r => r.json())
-      .then(r => {
-        if (r.success) return r.data;
-        const err = new Error(r.data?.message || 'Server error');
-        err.code = r.data?.code || '';
+      .then(res => res.json().then(j => ({ status: res.status, r: j }), () => {
+        // Not JSON (a captive portal, a proxy error page…): treat it like no connection.
+        const err = new Error('The server could not be reached.');
+        err.network = true;
+        throw err;
+      }))
+      .then(({ status, r }) => {
+        if (r && r.success) return r.data;
+        const err = new Error(r?.data?.message || 'Server error');
+        err.code = r?.data?.code || '';
+        err.status = status;
         // The page's security token expired (e.g. the app stayed open for a day): reload once to get a fresh one.
         if (err.code === 'bad_nonce' && !sessionStorageGet('sscc-reloaded')) {
           sessionStorageSet('sscc-reloaded', '1');
@@ -119,6 +125,8 @@ initTheme();
         throw err;
       });
   }
+
+  const isNetErr = e => e instanceof TypeError || !!e?.network;
 
   function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
   function sessionStorageSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
@@ -135,7 +143,8 @@ initTheme();
   const cacheKey = () => 'sscc-state-' + (state.family?.id || cfg.family?.id || 0);
   function saveOfflineCopy(d) { try { localStorage.setItem(cacheKey(), JSON.stringify(d)); } catch (e) {} }
   function readOfflineCopy() { try { return JSON.parse(localStorage.getItem(cacheKey()) || 'null'); } catch (e) { return null; } }
-  window.addEventListener('online', () => { if (state.offline) loadAndRender(); });
+  window.addEventListener('online', () => { if (state.offline) tryReconnect(); });
+  window.addEventListener('offline', () => { if (!state.offline && state.family && state.kids.length) setOffline(true); });
 
   function applyState(d) {
     state.weekOf    = d.weekOf;
@@ -151,6 +160,216 @@ initTheme();
       state.editMode = false;
     }
     if (state.activeKidIdx >= state.kids.length) state.activeKidIdx = 0;
+    applyOutbox();
+  }
+
+  // ── Offline ticks (outbox) ────────────────────────────────────────────────
+  // Every tick on the live week is written here first, then sent. Without a
+  // connection it stays here (it survives closing the app) and is sent when the
+  // connection comes back. Each entry sets one box to a value, so sending it late
+  // or twice is harmless, and taps on the same box collapse into one entry. The
+  // entry also remembers its week: if that week was archived before the tick got
+  // through, the server keeps it as an "unsynced change" on that archived week,
+  // and a parent applies or discards it in Past Weeks.
+  const outboxKey = () => 'sscc-outbox-' + (state.family?.id || cfg.family?.id || 0) + '-' + (cfg.user?.id || 0);
+  const boxKey    = o => [o.week, o.kid, o.task, o.day].join('|');
+  let memOutbox = [];   // used when the browser won't let us write to localStorage
+  let sendingKey = null;
+  let flushing = null;
+  function readOutbox() {
+    try { const raw = localStorage.getItem(outboxKey()); if (raw !== null) return JSON.parse(raw) || []; } catch (e) {}
+    return memOutbox.slice();
+  }
+  function writeOutbox(list) {
+    memOutbox = list.slice();
+    try { if (list.length) localStorage.setItem(outboxKey(), JSON.stringify(list)); else localStorage.removeItem(outboxKey()); } catch (e) {}
+  }
+  function queueTick(kid, task, day, value, base) {
+    const list = readOutbox();
+    const entry = { week: state.weekOf, kid, task, day };
+    const k = boxKey(entry);
+    const i = list.findIndex(o => boxKey(o) === k);
+    if (i >= 0) {
+      list[i].value = value;
+      list[i].seq = (list[i].seq || 0) + 1;
+      // Tapped back to what the server has: nothing left to send (unless it's on its way right now).
+      if (value === list[i].base && k !== sendingKey) list.splice(i, 1);
+    } else {
+      list.push(Object.assign(entry, { value, base, seq: 1, at: Date.now() }));
+    }
+    writeOutbox(list);
+  }
+  // Show waiting ticks on top of the chart from the server (or from this device's copy).
+  function applyOutbox() {
+    readOutbox().forEach(o => {
+      if (o.week !== state.weekOf) return;
+      const kid = state.kids.find(k => k.id === o.kid);
+      (kid?.categories || []).forEach(c => (c.tasks || []).forEach(t => {
+        if (t.id === o.task) { t.checks = t.checks || {}; t.checks[o.day] = o.value; }
+      }));
+    });
+  }
+  // Ticks still waiting after a moment (so a normal tick, sent at once, never shows the mark).
+  const pendingKeys = () => new Set(readOutbox().filter(o => Date.now() - (o.at || 0) > 1500).map(boxKey));
+  let renderPending = new Set(); // filled once per renderChart()
+
+  function flushOutbox() {
+    if (flushing) return flushing;
+    if (state.offline) return Promise.resolve();
+    const refused = [];
+    let archivedWeek = 0;
+    let forReview = 0;
+    let authProblem = '';
+    let weekMoved = false;
+    const removeEntry = (k, seq, sentValue, always) => {
+      const list = readOutbox();
+      const i = list.findIndex(o => boxKey(o) === k);
+      if (i < 0) return;
+      if (always || list[i].seq === seq) list.splice(i, 1);
+      else { list[i].base = sentValue; if (list[i].value === list[i].base) list.splice(i, 1); } // tapped again while sending
+      writeOutbox(list);
+    };
+    const step = () => {
+      const next = readOutbox()[0];
+      if (!next || state.offline) return null;
+      const k = boxKey(next), seq = next.seq;
+      sendingKey = k;
+      return queueWrite(() => post('sscc_toggle_check', {
+          kid_id: next.kid, task_id: next.task, day: next.day, value: next.value ? '1' : '0', week_of: next.week }))
+        .then(d => {
+          sendingKey = null;
+          removeEntry(k, seq, next.value, false);
+          if (d.queued) forReview++;
+          if (d.weekOf && d.weekOf !== state.weekOf) weekMoved = true;
+          else state.rev = d.rev;
+          return step();
+        }, e => {
+          sendingKey = null;
+          if (isNetErr(e)) { setOffline(true); return null; }
+          // Keep it: the page reloads for a fresh token, or the person has to log in again.
+          if (e.code === 'bad_nonce' || e.status === 401) { authProblem = e.message; return null; }
+          // The server refused it (week archived, task removed…): drop it.
+          if (e.code === 'week_archived') archivedWeek++; else refused.push(e.message);
+          removeEntry(k, seq, next.value, true);
+          return step();
+        });
+    };
+    flushing = Promise.resolve().then(step).catch(() => {}).then(() => {
+      flushing = null;
+      refreshSyncUi();
+      const tell = () => {
+        if (authProblem) showMsg(authProblem + ' Your ticks are saved on this device and will be sent after you log in.', true);
+        // A dialog, not a brief message, so it isn't missed while the app reconnects.
+        if (forReview) {
+          const n = forReview + (forReview === 1 ? ' tick' : ' ticks');
+          uiAlert(isAdmin()
+            ? `${n} made offline arrived after that week was archived, so the archive wasn't changed. They're waiting in View Past Weeks for you to apply or discard.`
+            : `${n} made offline arrived after that week was archived, so the archive wasn't changed. A parent can apply ${forReview === 1 ? 'it' : 'them'} in View Past Weeks.`, 'Week archived');
+        }
+        if (archivedWeek) {
+          uiAlert(archivedWeek + (archivedWeek === 1 ? ' tick made offline was' : ' ticks made offline were') + ' not saved, because that week is no longer on the chart.', 'Week archived');
+        } else if (refused.length) {
+          const n = refused.length;
+          showMsg(n + (n === 1 ? ' tick' : ' ticks') + ' could not be saved: ' + [...new Set(refused)].join(' '), true);
+        }
+      };
+      if (forReview) refreshArchives();
+      if (refused.length || archivedWeek || weekMoved) forceReload().then(tell); else tell();
+    });
+    return flushing;
+  }
+
+  function refreshArchives() {
+    return post('sscc_get_archives', {}).then(a => {
+      const opened = new Map(state.archives.map(x => [x.id, x.kids]));
+      state.archives = (a.archives || []).map(x => Object.assign(x, opened.get(x.id) ? { kids: opened.get(x.id) } : {}));
+      if (state.currentArchiveIndex === -1) renderChart();
+    }).catch(() => {});
+  }
+
+  // ── Unsynced changes (parents, in Past Weeks) ─────────────────────────────
+  const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+  function unsyncedCount() { return state.archives.reduce((n, a) => n + (a.unsynced?.length || 0), 0); }
+  function renderUnsynced(archive) {
+    const list = archive?.unsynced || [];
+    if (!isAdmin() || !list.length) return '';
+    const kidName  = id => state.kids.find(k => k.id === id)?.name || 'A removed kid';
+    const taskName = (kidId, taskId) => {
+      for (const c of state.kids.find(k => k.id === kidId)?.categories || []) for (const t of c.tasks || []) if (t.id === taskId) return t.name;
+      return 'a removed task';
+    };
+    return `<div class="sscc-unsynced" role="region" aria-label="Unsynced changes">
+      <strong>📥 ${list.length} unsynced ${list.length === 1 ? 'change' : 'changes'}</strong>
+      <p>Made offline and sent after this week was archived. The week hasn't changed; apply or discard each one.</p>
+      <ul>${list.map(u => `<li>
+        <span>${esc(kidName(u.kid_id))}: ${u.value ? 'tick' : 'untick'} <em>${esc(taskName(u.kid_id, u.task_id))}</em> on ${DAY_NAMES[u.day] || esc(u.day)}${u.by ? ` <small>(${esc(u.by)})</small>` : ''}</span>
+        <span><button class="sscc-btn-sm sscc-unsynced-btn" data-ids="${esc(u.id)}" data-apply="1">Apply</button>
+        <button class="sscc-btn-sm sscc-btn-outline sscc-unsynced-btn" data-ids="${esc(u.id)}" data-apply="0">Discard</button></span>
+      </li>`).join('')}</ul>
+      ${list.length > 1 ? `<div><button class="sscc-btn-sm sscc-unsynced-btn" data-ids="${esc(list.map(u => u.id).join(','))}" data-apply="1">Apply all</button>
+        <button class="sscc-btn-sm sscc-btn-outline sscc-unsynced-btn" data-ids="${esc(list.map(u => u.id).join(','))}" data-apply="0">Discard all</button></div>` : ''}
+    </div>`;
+  }
+  function resolveUnsynced(ids, apply) {
+    const index = state.currentArchiveIndex;
+    const archive = state.archives[index];
+    if (!archive) return;
+    // Save any change to this week that is still waiting, so applying doesn't undo it.
+    const pendingEdit = saveTimer ? JSON.stringify(state.kids) : null;
+    clearTimeout(saveTimer); saveTimer = null;
+    const save = pendingEdit ? queueWrite(() => post('sscc_update_archive', { archive_id: archive.id, kids: pendingEdit })) : Promise.resolve();
+    save.then(() => queueWrite(() => post('sscc_resolve_unsynced', { archive_id: archive.id, ids, apply: apply ? '1' : '0' })))
+      .then(d => {
+        archive.kids = d.kids || [];
+        archive.earnings = d.earnings || archive.earnings;
+        archive.unsynced = d.unsynced || [];
+        if (state.currentArchiveIndex === index) {
+          state.kids = JSON.parse(JSON.stringify(archive.kids));
+          renderChart();
+        }
+        if (d.skipped) showMsg(d.skipped + (d.skipped === 1 ? ' change was' : ' changes were') + ' skipped: the task is no longer in that week.', true);
+        else showMsg(apply ? 'Applied to the archived week.' : 'Discarded.');
+      })
+      .catch(e => showMsg(e.message, true));
+  }
+
+  // Switch between online and offline without throwing away what's on screen.
+  function setOffline(off) {
+    if (state.offline === off) return;
+    state.offline = off;
+    if (off) {
+      state.editMode = false;
+      if (state.currentArchiveIndex !== -1) { state.currentArchiveIndex = -1; const copy = readOfflineCopy(); if (copy) applyState(copy); }
+      renderChart();
+    } else {
+      loadAndRender(true);
+    }
+  }
+  // While offline, check now and then (and when the browser says it's back) whether the site answers.
+  function tryReconnect() {
+    post('sscc_poll', { rev: state.rev }).then(() => setOffline(false)).catch(e => { if (!isNetErr(e)) setOffline(false); });
+  }
+
+  // The banner and the small "waiting" marks on ticked boxes.
+  function syncBannerHtml() {
+    const n = readOutbox().length;
+    const waiting = n ? ` ${n} ${n === 1 ? 'tick is' : 'ticks are'} saved on this device and will be sent when you reconnect.` : ' Ticks you make now are saved on this device and sent when you reconnect.';
+    if (state.offline) return `<div class="sscc-offline-banner" role="status">📴 You are offline. This is the last chart saved on this device.${waiting} Other changes are paused.</div>`;
+    // Online, ticks normally leave within a moment; only mention ones that are taking a while.
+    const slow = readOutbox().filter(o => Date.now() - (o.at || 0) > 5000).length;
+    if (slow) return `<div class="sscc-offline-banner sscc-sync-banner" role="status">⏳ Sending ${slow} saved ${slow === 1 ? 'tick' : 'ticks'}…</div>`;
+    return '';
+  }
+  function refreshSyncUi() {
+    const box = el('sscc-sync-status');
+    if (box) box.innerHTML = syncBannerHtml();
+    const kid = state.kids[state.activeKidIdx];
+    if (!kid || state.currentArchiveIndex !== -1) return;
+    const pend = pendingKeys();
+    app()?.querySelectorAll('.sscc-check').forEach(b => {
+      const task = kid.categories?.[b.dataset.ci]?.tasks?.[b.dataset.ti];
+      b.classList.toggle('sscc-check-pending', !!task && pend.has(boxKey({ week: state.weekOf, kid: kid.id, task: task.id, day: b.dataset.day })));
+    });
   }
 
   // ── Write queue ───────────────────────────────────────────────────────────
@@ -256,8 +475,9 @@ initTheme();
   }
 
   // ── Load Data & Render Chart ──────────────────────────────────────────────
-  function loadAndRender() {
-    app().innerHTML = '<div class="sscc-loading"><span class="sscc-spinner">⭐</span> Loading chart…</div>';
+  // quiet: keep the chart on screen while reloading (used when the connection comes back).
+  function loadAndRender(quiet) {
+    if (!quiet) app().innerHTML = '<div class="sscc-loading"><span class="sscc-spinner">⭐</span> Loading chart…</div>';
     
     post('sscc_get_state', {})
       .then(d => {
@@ -265,19 +485,23 @@ initTheme();
         applyState(d);
         saveOfflineCopy(d);
         state.currentArchiveIndex = -1; // Force Live Mode
+        if (quiet) renderChart();
 
         post('sscc_get_archives', {}).then(a => { state.archives = a.archives || []; renderChart(); }).catch(() => renderChart());
         startPolling();
+        flushOutbox(); // ticks made while offline
       }).catch(e => {
-        // No connection: show the last chart this device loaded, read-only.
-        const copy = e instanceof TypeError ? readOfflineCopy() : null;
+        // No connection: show the last chart this device loaded. Ticks still work and wait in the outbox.
+        const copy = isNetErr(e) ? readOfflineCopy() : null;
         if (copy) {
           state.offline = true;
           applyState(copy);
           state.currentArchiveIndex = -1;
           renderChart();
+          startPolling();
           return;
         }
+        if (quiet && isNetErr(e)) { state.offline = true; renderChart(); startPolling(); return; }
         app().innerHTML = `<div class="sscc-err">Error: ${esc(e.message)}</div>`;
       });
   }
@@ -285,7 +509,8 @@ initTheme();
   function startPolling() {
     clearInterval(state.pollTimer);
     state.pollTimer = setInterval(() => {
-      if (state.currentArchiveIndex !== -1 || state.offline) return; // Prevent live-sync overwriting an open archive
+      if (state.offline) return tryReconnect();
+      if (state.currentArchiveIndex !== -1) return; // Prevent live-sync overwriting an open archive
       if (pendingWrites > 0 || saveTimer) return; // our own change is still being saved
       // Don't redraw under someone who is typing in an edit field.
       const focused = document.activeElement;
@@ -301,8 +526,8 @@ initTheme();
   }
 
   function forceReload() {
-    if (state.currentArchiveIndex !== -1) return;
-    post('sscc_get_state', {}).then(d => {
+    if (state.currentArchiveIndex !== -1) return Promise.resolve();
+    return post('sscc_get_state', {}).then(d => {
         applyState(d);
         saveOfflineCopy(d);
         renderChart();
@@ -355,6 +580,8 @@ initTheme();
 
   // ── Main Chart Renderer ───────────────────────────────────────────────────
   function renderChart() {
+    renderPending = state.currentArchiveIndex === -1 ? pendingKeys()
+      : new Set(isAdmin() ? (state.archives[state.currentArchiveIndex]?.unsynced || []).map(u => boxKey({ week: state.weekOf, kid: u.kid_id, task: u.task_id, day: u.day })) : []);
     const kid  = state.kids[state.activeKidIdx] || null;
     const fam  = state.family;
     const isLive = state.currentArchiveIndex === -1;
@@ -373,7 +600,7 @@ initTheme();
       </div>
     </div>
 
-    ${state.offline ? '<div class="sscc-offline-banner" role="status">📴 You are offline. This is the last chart saved on this device; changes are paused until you reconnect.</div>' : ''}
+    <div id="sscc-sync-status">${syncBannerHtml()}</div>
     ${cfg.isGuest && !state.offline ? '<div class="sscc-guest-banner">You joined with an invite link. <button class="sscc-btn-sm" id="btn-claim">Add your email</button> so you can log in on other devices.</div>' : ''}
 
     <div class="sscc-toolbar">
@@ -405,9 +632,11 @@ initTheme();
       </div>
     ` : (state.archives.length > 0 && !state.offline ? `
       <div class="sscc-nav-bar" style="margin-bottom:15px;">
-        <button id="btn-view-archives" class="sscc-btn-sm sscc-btn-outline" style="width:100%; text-align:center;">🕒 View Past Weeks</button>
+        <button id="btn-view-archives" class="sscc-btn-sm sscc-btn-outline" style="width:100%; text-align:center;">🕒 View Past Weeks${isAdmin() && unsyncedCount() ? ` · 📥 ${unsyncedCount()} unsynced ${unsyncedCount() === 1 ? 'change' : 'changes'} to review` : ''}</button>
       </div>
     ` : '')}
+
+    ${!isLive ? renderUnsynced(state.archives[state.currentArchiveIndex]) : ''}
 
     <div class="sscc-kid-tabs">
       ${state.kids.map((k,i) => (myKidId() && k.id !== myKidId()) ? '' : `
@@ -477,6 +706,9 @@ initTheme();
     const done   = DAYS.filter(d => checks[d]).length;
     const earned = paid ? (task.unit === 'flat' ? (done > 0 ? task.amount : 0) : done * (task.amount||0)) : null;
     const isShared = task.scope !== 'personal'; // Default to shared if undefined
+    const isLive   = state.currentArchiveIndex === -1;
+    const kidId    = state.kids[state.activeKidIdx]?.id;
+    const pending  = d => renderPending.has(boxKey({ week: state.weekOf, kid: kidId, task: task.id, day: d }));
     
     let taskNameCell = '';
     if (state.editMode) {
@@ -528,7 +760,7 @@ initTheme();
       <td class="sscc-task-name">${taskNameCell}</td>
       ${DAYS.map(d => `
         <td class="sscc-check-cell">
-          <button class="sscc-check ${checks[d]?'checked':''}" data-ci="${ci}" data-ti="${ti}" data-day="${d}" aria-label="${DLBLS[DAYS.indexOf(d)]}: ${esc(task.name)}" aria-pressed="${checks[d]?'true':'false'}" ${(state.editMode || state.offline || (state.currentArchiveIndex !== -1 && !isAdmin()))?'disabled':''}>
+          <button class="sscc-check ${checks[d]?'checked':''} ${pending(d)?'sscc-check-pending':''}" data-ci="${ci}" data-ti="${ti}" data-day="${d}" aria-label="${DLBLS[DAYS.indexOf(d)]}: ${esc(task.name)}" aria-pressed="${checks[d]?'true':'false'}" ${(state.editMode || (state.offline && !isLive) || (!isLive && !isAdmin()))?'disabled':''}>
             ${checks[d]?'✓':''}
           </button>
         </td>`).join('')}
@@ -559,7 +791,14 @@ initTheme();
     
     // Archive Navigation
     const btnViewArch = el('btn-view-archives');
-    if (btnViewArch) btnViewArch.onclick = () => loadArchive(0);
+    if (btnViewArch) btnViewArch.onclick = () => {
+        // Open the newest week that has unsynced changes, if any.
+        const i = isAdmin() ? state.archives.findIndex(a => a.unsynced?.length) : -1;
+        loadArchive(i >= 0 ? i : 0);
+    };
+    app().querySelectorAll('.sscc-unsynced-btn').forEach(b => {
+        b.onclick = () => resolveUnsynced(b.dataset.ids, b.dataset.apply === '1');
+    });
 
     const btnPrev = el('btn-prev-week');
     if (btnPrev) btnPrev.onclick = () => loadArchive(state.currentArchiveIndex + 1);
@@ -723,18 +962,20 @@ initTheme();
         const ci = parseInt(btn.dataset.ci), ti = parseInt(btn.dataset.ti), day = btn.dataset.day;
         const task = state.kids[state.activeKidIdx].categories[ci].tasks[ti];
         task.checks = task.checks || {};
-        task.checks[day] = !task.checks[day];
+        const before = !!task.checks[day];
+        task.checks[day] = !before;
         btn.classList.toggle('checked', task.checks[day]);
         btn.textContent = task.checks[day] ? '✓' : '';
         if (state.currentArchiveIndex !== -1) {
           scheduleSave(); // past week: save the archive copy
         } else {
           // Live week: send just this box, so ticks from two devices never overwrite each other.
+          // It goes through the outbox, so it's kept if the connection drops (or is already gone).
           const kid = state.kids[state.activeKidIdx];
-          const value = task.checks[day] ? '1' : '0';
-          queueWrite(() => post('sscc_toggle_check', { kid_id: kid.id, task_id: task.id, day, value }))
-            .then(d => { state.rev = d.rev; })
-            .catch(onWriteError);
+          queueTick(kid.id, task.id, day, task.checks[day], before);
+          refreshSyncUi();
+          flushOutbox();
+          setTimeout(refreshSyncUi, 1600); // mark it if it's still waiting
         }
         
         const earn = app().querySelector('.sscc-earnings-total');

@@ -298,3 +298,69 @@ function sscc_week_earnings( $kids ) {
     }
     return $out;
 }
+
+/**
+ * Set one checkbox (kid, task, day) in a kids array. Returns the updated array,
+ * or null when that kid or task isn't there (it was removed meanwhile).
+ */
+function sscc_set_kid_check( $kids, $kid_id, $task_id, $day, $value ) {
+    if ( ! in_array( $day, SSCC_DAYS, true ) || ! is_array( $kids ) ) return null;
+    foreach ( $kids as $ki => $kid ) {
+        if ( ( $kid['id'] ?? '' ) !== $kid_id ) continue;
+        foreach ( $kid['categories'] ?? [] as $ci => $cat ) {
+            foreach ( $cat['tasks'] ?? [] as $ti => $task ) {
+                if ( ( $task['id'] ?? '' ) !== $task_id ) continue;
+                $checks         = sscc_sanitize_checks( $task['checks'] ?? null );
+                $checks[ $day ] = (bool) $value;
+                $kids[ $ki ]['categories'][ $ci ]['tasks'][ $ti ]['checks'] = $checks;
+                return $kids;
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * Unsynced changes: ticks made offline that reached the server after their week
+ * had been archived. They're kept beside the archive, not in it, until a parent
+ * applies or discards them. One entry per box; a later tick on the same box
+ * replaces the earlier one. The list is capped (oldest dropped).
+ */
+function sscc_unsynced_add( $list, $entry, $max = 200 ) {
+    $list = is_array( $list ) ? $list : [];
+    $same = function( $a ) use ( $entry ) {
+        return ( $a['week_of'] ?? '' ) === $entry['week_of'] && ( $a['kid_id'] ?? '' ) === $entry['kid_id']
+            && ( $a['task_id'] ?? '' ) === $entry['task_id'] && ( $a['day'] ?? '' ) === $entry['day'];
+    };
+    $list   = array_values( array_filter( $list, function( $a ) use ( $same ) { return ! $same( $a ); } ) );
+    $list[] = $entry;
+    return count( $list ) > $max ? array_slice( $list, -$max ) : $list;
+}
+
+/** The entries for one week, in the order they arrived. */
+function sscc_unsynced_for_week( $list, $week_of ) {
+    return array_values( array_filter( is_array( $list ) ? $list : [], function( $a ) use ( $week_of ) {
+        return ( $a['week_of'] ?? '' ) === $week_of;
+    } ) );
+}
+
+/**
+ * Apply or discard some entries of one archived week. Returns
+ * [ kids (with the applied ticks), remaining list, number skipped because the task is gone ].
+ */
+function sscc_unsynced_resolve( $list, $week_of, $ids, $apply, $kids ) {
+    $ids     = array_map( 'strval', (array) $ids );
+    $rest    = [];
+    $skipped = 0;
+    foreach ( is_array( $list ) ? $list : [] as $a ) {
+        if ( ( $a['week_of'] ?? '' ) !== $week_of || ! in_array( (string) ( $a['id'] ?? '' ), $ids, true ) ) {
+            $rest[] = $a;
+            continue;
+        }
+        if ( ! $apply ) continue;
+        $next = sscc_set_kid_check( $kids, $a['kid_id'] ?? '', $a['task_id'] ?? '', $a['day'] ?? '', ! empty( $a['value'] ) );
+        if ( $next === null ) $skipped++;
+        else $kids = $next;
+    }
+    return [ $kids, $rest, $skipped ];
+}
