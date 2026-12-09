@@ -27,7 +27,7 @@ With recent updates, it now functions as a **standalone Progressive Web App (PWA
 - **👥 Family members panel:** parents change roles (admin or member), link kid accounts and remove people from **⚙ Edit Settings**.
 - **💰 Earnings history:** per-kid totals across archived weeks, with **Paid** tick boxes so you know what is still owed.
 - **🗓 Auto-archive:** optionally close the week and start a new one automatically every Monday morning.
-- **📴 Offline viewing:** the installed app opens without a connection and shows the last saved chart.
+- **📴 Works offline:** the installed app opens without a connection and shows the last saved chart. Ticks made offline are kept on the device and sent when the connection comes back.
 - **🔐 Security overhaul:** signed, expiring login cookies; throttled logins, joins and resets; single-use hashed reset links; enforced admin and member roles.
 - **🛡 Safe syncing:** ticking a box saves only that box, and simultaneous edits are refused instead of silently overwriting each other.
 - **Friendlier screens:** in-app dialogs instead of browser pop-ups, a keyboard-friendly login, dark mode on every screen, pinch-to-zoom on phones.
@@ -62,7 +62,7 @@ Organized into groups (Personal Care, Kitchen Crew, Brain Gigs, etc.). Supports:
 - **Earnings history** shows earned, paid out and still owed per kid.
 
 ### 📱 Progressive Web App
-- Installable on iOS and Android home screens, full screen, with offline viewing.
+- Installable on iOS and Android home screens, full screen, with offline viewing and check-offs.
 - **Light / Dark mode** that follows the device, with a manual toggle.
 
 <p>

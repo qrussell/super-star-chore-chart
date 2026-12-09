@@ -298,3 +298,34 @@ function sscc_week_earnings( $kids ) {
     }
     return $out;
 }
+
+/**
+ * Set one checkbox (kid, task, day) in a kids array. Returns the updated array,
+ * or null when that kid or task isn't there (it was removed meanwhile).
+ */
+function sscc_set_kid_check( $kids, $kid_id, $task_id, $day, $value ) {
+    if ( ! in_array( $day, SSCC_DAYS, true ) || ! is_array( $kids ) ) return null;
+    foreach ( $kids as $ki => $kid ) {
+        if ( ( $kid['id'] ?? '' ) !== $kid_id ) continue;
+        foreach ( $kid['categories'] ?? [] as $ci => $cat ) {
+            foreach ( $cat['tasks'] ?? [] as $ti => $task ) {
+                if ( ( $task['id'] ?? '' ) !== $task_id ) continue;
+                $checks         = sscc_sanitize_checks( $task['checks'] ?? null );
+                $checks[ $day ] = (bool) $value;
+                $kids[ $ki ]['categories'][ $ci ]['tasks'][ $ti ]['checks'] = $checks;
+                return $kids;
+            }
+        }
+    }
+    return null;
+}
+
+/**
+ * A tick made offline can reach the server after its week was archived. It still
+ * lands in that week when a parent sent it, or when the week is the one archived
+ * most recently and that kid hasn't been paid out for it yet.
+ */
+function sscc_can_tick_archived_week( $is_admin, $is_latest_archive, $paid_kid_ids, $kid_id ) {
+    if ( $is_admin ) return true;
+    return $is_latest_archive && ! in_array( $kid_id, (array) $paid_kid_ids, true );
+}

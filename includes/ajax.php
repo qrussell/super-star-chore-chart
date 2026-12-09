@@ -217,26 +217,50 @@ function sscc_ajax_sscc_toggle_check() {
     }
 
     sscc_lock_family( $fid );
-    $row   = sscc_get_chart_data( $fid, 'kids' );
-    $kids  = $row ? $row['data'] : [];
-    $found = false;
-    foreach ( $kids as &$kid ) {
-        if ( ( $kid['id'] ?? '' ) !== $kid_id ) continue;
-        foreach ( $kid['categories'] as &$cat ) {
-            foreach ( $cat['tasks'] as &$task ) {
-                if ( ( $task['id'] ?? '' ) === $task_id ) {
-                    $task['checks']         = sscc_sanitize_checks( $task['checks'] ?? null );
-                    $task['checks'][ $day ] = $value;
-                    $found = true;
-                    break 3;
-                }
-            }
-        }
-    }
-    unset( $kid, $cat, $task );
 
-    if ( ! $found ) wp_send_json_error( [ 'message' => 'That task no longer exists. Reloading…', 'code' => 'conflict' ], 409 );
-    wp_send_json_success( [ 'rev' => sscc_set_chart_data( $fid, 'kids', $kids, $ctx['uid'] ) ] );
+    // Ticks made offline carry the week they were made in. If that week has been
+    // archived since, the tick goes into the archived copy instead of the new week.
+    $week_of   = sanitize_text_field( wp_unslash( $_POST['week_of'] ?? '' ) );
+    $live_row  = sscc_get_chart_data( $fid, 'week_of' );
+    $live_week = $live_row ? $live_row['data'] : sscc_monday_of_week();
+    if ( $week_of !== '' && $week_of !== $live_week ) {
+        sscc_toggle_archived_check( $ctx, $week_of, $kid_id, $task_id, $day, $value );
+    }
+
+    $row  = sscc_get_chart_data( $fid, 'kids' );
+    $kids = sscc_set_kid_check( $row ? $row['data'] : [], $kid_id, $task_id, $day, $value );
+    if ( $kids === null ) wp_send_json_error( [ 'message' => 'That task no longer exists. Reloading…', 'code' => 'conflict' ], 409 );
+    wp_send_json_success( [ 'rev' => sscc_set_chart_data( $fid, 'kids', $kids, $ctx['uid'] ), 'weekOf' => $live_week ] );
+}
+
+/**
+ * Apply a tick to an archived week (see sscc_can_tick_archived_week()). Sends the
+ * JSON response and exits. The caller holds the family lock.
+ */
+function sscc_toggle_archived_check( $ctx, $week_of, $kid_id, $task_id, $day, $value ) {
+    global $wpdb;
+    $fid  = $ctx['family']['id'];
+    $t    = "{$wpdb->prefix}sscc_archives";
+    $rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, week_of, archive_json, paid_json FROM $t WHERE family_id = %d ORDER BY week_of DESC", $fid ) );
+    $hit    = null;
+    $latest = false;
+    foreach ( $rows as $i => $r ) {
+        if ( $r->week_of === $week_of ) { $hit = $r; $latest = ( $i === 0 ); break; }
+    }
+    if ( ! $hit ) {
+        wp_send_json_error( [ 'message' => 'That week is no longer on the chart.', 'code' => 'week_gone' ], 409 );
+    }
+    $paid = json_decode( (string) $hit->paid_json, true ) ?: [];
+    if ( ! sscc_can_tick_archived_week( $ctx['family']['role'] === 'admin', $latest, $paid, $kid_id ) ) {
+        wp_send_json_error( [ 'message' => 'That week has been archived, so only a parent can change it now.', 'code' => 'week_gone' ], 409 );
+    }
+    $kids = sscc_set_kid_check( json_decode( (string) $hit->archive_json, true ) ?: [], $kid_id, $task_id, $day, $value );
+    if ( $kids === null ) wp_send_json_error( [ 'message' => 'That task no longer exists.', 'code' => 'conflict' ], 409 );
+    $wpdb->update( $t,
+        [ 'archive_json' => wp_json_encode( $kids ), 'earnings_json' => wp_json_encode( sscc_week_earnings( $kids ) ) ],
+        [ 'id' => (int) $hit->id, 'family_id' => $fid ], [ '%s', '%s' ], [ '%d', '%d' ] );
+    $row = sscc_get_chart_data( $fid, 'kids' );
+    wp_send_json_success( [ 'rev' => $row ? $row['rev'] : 0, 'archived' => true ] );
 }
 
 function sscc_ajax_sscc_save_defaults() {

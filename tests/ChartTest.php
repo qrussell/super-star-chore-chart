@@ -151,4 +151,30 @@ final class ChartTest extends TestCase {
         $this->assertSame( 4.25, sscc_kid_earnings( $kid ) );
         $this->assertSame( [ [ 'kid_id' => 'k', 'name' => 'A', 'total' => 4.25 ] ], sscc_week_earnings( [ $kid, 'junk' ] ) );
     }
+
+    public function test_set_kid_check_sets_one_box_only() {
+        $kids = [ [ 'id' => 'k1', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ],
+                  [ 'id' => 'k2', 'name' => 'B', 'categories' => sscc_clone_defaults( $this->defs() ) ] ];
+        $out  = sscc_set_kid_check( $kids, 'k2', 't2', 'wed', true );
+        $this->assertTrue( $out[1]['categories'][1]['tasks'][0]['checks']['wed'] );
+        $this->assertFalse( $out[1]['categories'][1]['tasks'][0]['checks']['tue'] );
+        $this->assertFalse( $out[0]['categories'][1]['tasks'][0]['checks']['wed'] );
+
+        $back = sscc_set_kid_check( $out, 'k2', 't2', 'wed', false );
+        $this->assertFalse( $back[1]['categories'][1]['tasks'][0]['checks']['wed'] );
+    }
+
+    public function test_set_kid_check_returns_null_for_missing_task_kid_or_bad_day() {
+        $kids = [ [ 'id' => 'k1', 'name' => 'A', 'categories' => sscc_clone_defaults( $this->defs() ) ] ];
+        $this->assertNull( sscc_set_kid_check( $kids, 'k1', 'gone', 'mon', true ) );
+        $this->assertNull( sscc_set_kid_check( $kids, 'nope', 't1', 'mon', true ) );
+        $this->assertNull( sscc_set_kid_check( $kids, 'k1', 't1', 'someday', true ) );
+    }
+
+    public function test_offline_tick_into_archived_week_permissions() {
+        $this->assertTrue( sscc_can_tick_archived_week( true, false, [ 'k1' ], 'k1' ) );   // parents always
+        $this->assertTrue( sscc_can_tick_archived_week( false, true, [], 'k1' ) );         // last week, not paid
+        $this->assertFalse( sscc_can_tick_archived_week( false, true, [ 'k1' ], 'k1' ) );  // already paid out
+        $this->assertFalse( sscc_can_tick_archived_week( false, false, [], 'k1' ) );       // older week
+    }
 }

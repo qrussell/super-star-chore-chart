@@ -721,3 +721,9 @@ body {
 .sscc-modal label, .sscc-modal .sscc-check-label { font-size: 15px; line-height: 1.4; }
 .sscc-modal h3, .sscc-modal .sscc-settings-h { font-size: 16px; font-weight: 700; line-height: 1.3; }
 .sscc-modal input, .sscc-modal select { box-sizing: border-box; }
+
+/* ── Offline ticks waiting to be sent ────────────────────────────────────── */
+/* The mark appears only if a tick hasn't been sent after a moment, so normal ticks don't flicker. */
+.sscc-check.sscc-check-pending { animation: sscc-pending-mark 0s linear 1.5s forwards; }
+@keyframes sscc-pending-mark { to { outline: 2px dashed #d97706; outline-offset: 2px; } }
+.sscc-sync-banner { opacity: .9; }
