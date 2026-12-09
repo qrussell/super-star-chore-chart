@@ -3,7 +3,7 @@
  * Plugin Name: Super Star Chore Chart
  * Plugin URI:  https://chore-chart.cielocloud.org/
  * Description: Family chore chart with isolated App User accounts (Email Login) and Multi-Tenant Families.
- * Version:     2.5.2
+ * Version:     2.5.3
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Author:      Cielo Cloud Plugins
@@ -14,7 +14,7 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 // 1. DEFINE CONSTANTS
-define( 'SSCC_VERSION',    '2.5.2' );
+define( 'SSCC_VERSION',    '2.5.3' );
 define( 'SSCC_DIR',        plugin_dir_path( __FILE__ ) );
 define( 'SSCC_URL',        plugin_dir_url( __FILE__ ) );
 

@@ -4,7 +4,7 @@ Tags: chores, family, chore chart, allowance, pwa
 Requires at least: 6.4
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.5.2
+Stable tag: 2.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,6 +75,11 @@ No family, chart or user data is ever sent anywhere.
 6. Settings → Chore Chart in WordPress admin.
 
 == Changelog ==
+
+= 2.5.3 =
+* Feature: tick chores while offline; ticks are kept on the device and sent when the connection comes back.
+* Feature: ticks that arrive after their week was archived wait as unsynced changes for a parent to apply or discard in View Past Weeks.
+* Fix: the plugins list shows the author as Cielo Cloud Plugins.
 
 = 2.5.2 =
 * Fix: the plugins list shows the plugin as By cielocloud plugins.

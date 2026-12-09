@@ -2,12 +2,22 @@
 
 All notable changes to Super Star Chore Chart. Each version's section is published word for word as the release notes on GitLab and GitHub.
 
-## Unreleased
+## 2.5.3 (2026-12-09)
+
+Tick chores without a connection: ticks made offline are kept on the device and sent when you're back online.
 
 ### New
 
 - **Tick chores while offline.** In the installed app (or any open chart), ticks on this week's chart now work without a connection. They show straight away, are kept on the device even if the app is closed, and are sent as soon as the connection comes back. A small dashed outline marks ticks that are still waiting, and the offline banner says how many there are. Other changes (editing kids, tasks and settings) still wait until you're back online.
 - **Late ticks wait for a parent.** If the week was archived before an offline tick could be sent, the archive isn't changed. The tick is kept as an *unsynced change* on that week, and the app says so. Parents see **View Past Weeks · N unsynced changes to review**, and in that week can apply or discard each change (or all at once). Ticks on a task that was removed are dropped, and the app says how many.
+
+### Fixes
+
+- The plugins list now shows the author as **By Cielo Cloud Plugins**, linking to https://cielocloud.org/.
+
+### Under the hood
+
+- Preview releases (beta and rc tags) are published as pre-releases on GitHub, so sites never get them as an update.
 
 ## 2.5.2 (2026-12-09)
 
