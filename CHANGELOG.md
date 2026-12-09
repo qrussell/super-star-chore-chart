@@ -2,9 +2,11 @@
 
 All notable changes to Super Star Chore Chart. Each version's section is published word for word as the release notes on GitLab and GitHub.
 
-## Unreleased
+## 2.5.2 (2026-12-09)
 
-### Under the hood
+The plugin now shows cielocloud plugins as its author.
+
+### Fixes
 
 - The plugins list now shows the plugin as **By cielocloud plugins**, linking to https://chore-chart.cielocloud.org/.
 
