@@ -58,8 +58,15 @@ jobs:
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/super-star-chore-chart.zip --clobber
           else
+            # A tag that says beta or rc (v2.6.0-beta.1, v2.6.0-rc.1) is published
+            # as a prerelease, so releases/latest and the updater skip it.
+            # Any other tag is a normal release.
+            PRERELEASE=""
+            case "$(printf '%s' "$TAG" | tr '[:upper:]' '[:lower:]')" in
+              *beta*|*rc*) PRERELEASE="--prerelease" ;;
+            esac
             gh release create "$TAG" dist/super-star-chore-chart.zip \
               --title "Super Star Chore Chart $TAG" \
               --notes-file dist/release-notes.md \
-              --verify-tag
+              --verify-tag $PRERELEASE
           fi
