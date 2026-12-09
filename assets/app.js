@@ -169,7 +169,8 @@ initTheme();
   // connection comes back. Each entry sets one box to a value, so sending it late
   // or twice is harmless, and taps on the same box collapse into one entry. The
   // entry also remembers its week: if that week was archived before the tick got
-  // through, the server refuses it (a parent can still edit the archived week).
+  // through, the server keeps it as an "unsynced change" on that archived week,
+  // and a parent applies or discards it in Past Weeks.
   const outboxKey = () => 'sscc-outbox-' + (state.family?.id || cfg.family?.id || 0) + '-' + (cfg.user?.id || 0);
   const boxKey    = o => [o.week, o.kid, o.task, o.day].join('|');
   let memOutbox = [];   // used when the browser won't let us write to localStorage
@@ -216,6 +217,7 @@ initTheme();
     if (state.offline) return Promise.resolve();
     const refused = [];
     let archivedWeek = 0;
+    let forReview = 0;
     let authProblem = '';
     let weekMoved = false;
     const removeEntry = (k, seq, sentValue, always) => {
@@ -236,6 +238,7 @@ initTheme();
         .then(d => {
           sendingKey = null;
           removeEntry(k, seq, next.value, false);
+          if (d.queued) forReview++;
           if (d.weekOf && d.weekOf !== state.weekOf) weekMoved = true;
           else state.rev = d.rev;
           return step();
@@ -255,17 +258,78 @@ initTheme();
       refreshSyncUi();
       const tell = () => {
         if (authProblem) showMsg(authProblem + ' Your ticks are saved on this device and will be sent after you log in.', true);
+        // A dialog, not a brief message, so it isn't missed while the app reconnects.
+        if (forReview) {
+          const n = forReview + (forReview === 1 ? ' tick' : ' ticks');
+          uiAlert(isAdmin()
+            ? `${n} made offline arrived after that week was archived, so the archive wasn't changed. They're waiting in View Past Weeks for you to apply or discard.`
+            : `${n} made offline arrived after that week was archived, so the archive wasn't changed. A parent can apply ${forReview === 1 ? 'it' : 'them'} in View Past Weeks.`, 'Week archived');
+        }
         if (archivedWeek) {
-          // A dialog, not a brief message, so it isn't missed while the app reconnects.
-          uiAlert(archivedWeek + (archivedWeek === 1 ? ' tick made offline was' : ' ticks made offline were') + ' not saved, because that week was archived before you reconnected. A parent can still change the archived week in View Past Weeks.', 'Week archived');
+          uiAlert(archivedWeek + (archivedWeek === 1 ? ' tick made offline was' : ' ticks made offline were') + ' not saved, because that week is no longer on the chart.', 'Week archived');
         } else if (refused.length) {
           const n = refused.length;
           showMsg(n + (n === 1 ? ' tick' : ' ticks') + ' could not be saved: ' + [...new Set(refused)].join(' '), true);
         }
       };
+      if (forReview) refreshArchives();
       if (refused.length || archivedWeek || weekMoved) forceReload().then(tell); else tell();
     });
     return flushing;
+  }
+
+  function refreshArchives() {
+    return post('sscc_get_archives', {}).then(a => {
+      const opened = new Map(state.archives.map(x => [x.id, x.kids]));
+      state.archives = (a.archives || []).map(x => Object.assign(x, opened.get(x.id) ? { kids: opened.get(x.id) } : {}));
+      if (state.currentArchiveIndex === -1) renderChart();
+    }).catch(() => {});
+  }
+
+  // ── Unsynced changes (parents, in Past Weeks) ─────────────────────────────
+  const DAY_NAMES = { mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday', sun: 'Sunday' };
+  function unsyncedCount() { return state.archives.reduce((n, a) => n + (a.unsynced?.length || 0), 0); }
+  function renderUnsynced(archive) {
+    const list = archive?.unsynced || [];
+    if (!isAdmin() || !list.length) return '';
+    const kidName  = id => state.kids.find(k => k.id === id)?.name || 'A removed kid';
+    const taskName = (kidId, taskId) => {
+      for (const c of state.kids.find(k => k.id === kidId)?.categories || []) for (const t of c.tasks || []) if (t.id === taskId) return t.name;
+      return 'a removed task';
+    };
+    return `<div class="sscc-unsynced" role="region" aria-label="Unsynced changes">
+      <strong>📥 ${list.length} unsynced ${list.length === 1 ? 'change' : 'changes'}</strong>
+      <p>Made offline and sent after this week was archived. The week hasn't changed; apply or discard each one.</p>
+      <ul>${list.map(u => `<li>
+        <span>${esc(kidName(u.kid_id))}: ${u.value ? 'tick' : 'untick'} <em>${esc(taskName(u.kid_id, u.task_id))}</em> on ${DAY_NAMES[u.day] || esc(u.day)}${u.by ? ` <small>(${esc(u.by)})</small>` : ''}</span>
+        <span><button class="sscc-btn-sm sscc-unsynced-btn" data-ids="${esc(u.id)}" data-apply="1">Apply</button>
+        <button class="sscc-btn-sm sscc-btn-outline sscc-unsynced-btn" data-ids="${esc(u.id)}" data-apply="0">Discard</button></span>
+      </li>`).join('')}</ul>
+      ${list.length > 1 ? `<div><button class="sscc-btn-sm sscc-unsynced-btn" data-ids="${esc(list.map(u => u.id).join(','))}" data-apply="1">Apply all</button>
+        <button class="sscc-btn-sm sscc-btn-outline sscc-unsynced-btn" data-ids="${esc(list.map(u => u.id).join(','))}" data-apply="0">Discard all</button></div>` : ''}
+    </div>`;
+  }
+  function resolveUnsynced(ids, apply) {
+    const index = state.currentArchiveIndex;
+    const archive = state.archives[index];
+    if (!archive) return;
+    // Save any change to this week that is still waiting, so applying doesn't undo it.
+    const pendingEdit = saveTimer ? JSON.stringify(state.kids) : null;
+    clearTimeout(saveTimer); saveTimer = null;
+    const save = pendingEdit ? queueWrite(() => post('sscc_update_archive', { archive_id: archive.id, kids: pendingEdit })) : Promise.resolve();
+    save.then(() => queueWrite(() => post('sscc_resolve_unsynced', { archive_id: archive.id, ids, apply: apply ? '1' : '0' })))
+      .then(d => {
+        archive.kids = d.kids || [];
+        archive.earnings = d.earnings || archive.earnings;
+        archive.unsynced = d.unsynced || [];
+        if (state.currentArchiveIndex === index) {
+          state.kids = JSON.parse(JSON.stringify(archive.kids));
+          renderChart();
+        }
+        if (d.skipped) showMsg(d.skipped + (d.skipped === 1 ? ' change was' : ' changes were') + ' skipped: the task is no longer in that week.', true);
+        else showMsg(apply ? 'Applied to the archived week.' : 'Discarded.');
+      })
+      .catch(e => showMsg(e.message, true));
   }
 
   // Switch between online and offline without throwing away what's on screen.
@@ -515,7 +579,8 @@ initTheme();
 
   // ── Main Chart Renderer ───────────────────────────────────────────────────
   function renderChart() {
-    renderPending = state.currentArchiveIndex === -1 ? pendingKeys() : new Set();
+    renderPending = state.currentArchiveIndex === -1 ? pendingKeys()
+      : new Set(isAdmin() ? (state.archives[state.currentArchiveIndex]?.unsynced || []).map(u => boxKey({ week: state.weekOf, kid: u.kid_id, task: u.task_id, day: u.day })) : []);
     const kid  = state.kids[state.activeKidIdx] || null;
     const fam  = state.family;
     const isLive = state.currentArchiveIndex === -1;
@@ -566,9 +631,11 @@ initTheme();
       </div>
     ` : (state.archives.length > 0 && !state.offline ? `
       <div class="sscc-nav-bar" style="margin-bottom:15px;">
-        <button id="btn-view-archives" class="sscc-btn-sm sscc-btn-outline" style="width:100%; text-align:center;">🕒 View Past Weeks</button>
+        <button id="btn-view-archives" class="sscc-btn-sm sscc-btn-outline" style="width:100%; text-align:center;">🕒 View Past Weeks${isAdmin() && unsyncedCount() ? ` · 📥 ${unsyncedCount()} unsynced ${unsyncedCount() === 1 ? 'change' : 'changes'} to review` : ''}</button>
       </div>
     ` : '')}
+
+    ${!isLive ? renderUnsynced(state.archives[state.currentArchiveIndex]) : ''}
 
     <div class="sscc-kid-tabs">
       ${state.kids.map((k,i) => (myKidId() && k.id !== myKidId()) ? '' : `
@@ -723,7 +790,14 @@ initTheme();
     
     // Archive Navigation
     const btnViewArch = el('btn-view-archives');
-    if (btnViewArch) btnViewArch.onclick = () => loadArchive(0);
+    if (btnViewArch) btnViewArch.onclick = () => {
+        // Open the newest week that has unsynced changes, if any.
+        const i = isAdmin() ? state.archives.findIndex(a => a.unsynced?.length) : -1;
+        loadArchive(i >= 0 ? i : 0);
+    };
+    app().querySelectorAll('.sscc-unsynced-btn').forEach(b => {
+        b.onclick = () => resolveUnsynced(b.dataset.ids, b.dataset.apply === '1');
+    });
 
     const btnPrev = el('btn-prev-week');
     if (btnPrev) btnPrev.onclick = () => loadArchive(state.currentArchiveIndex + 1);
