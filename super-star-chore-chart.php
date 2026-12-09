@@ -6,8 +6,8 @@
  * Version:     2.5.1
  * Requires at least: 6.4
  * Requires PHP: 7.4
- * Author:      cielocloud.org
- * Author URI:  https://cielocloud.org/
+ * Author:      cielocloud plugins
+ * Author URI:  https://chore-chart.cielocloud.org/
  * License:     GPL v2 or later
  */
 

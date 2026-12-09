@@ -6,7 +6,7 @@ All notable changes to Super Star Chore Chart. Each version's section is publish
 
 ### Under the hood
 
-- The plugins list now shows the plugin as **By cielocloud.org**, linking to https://cielocloud.org/.
+- The plugins list now shows the plugin as **By cielocloud plugins**, linking to https://chore-chart.cielocloud.org/.
 
 ## 2.5.1 (2026-12-08)
 
