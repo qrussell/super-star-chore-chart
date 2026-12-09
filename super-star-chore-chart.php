@@ -23,6 +23,7 @@ require_once SSCC_DIR . 'includes/chart.php';
 require_once SSCC_DIR . 'includes/auth.php';
 require_once SSCC_DIR . 'includes/db.php';
 require_once SSCC_DIR . 'includes/login.php';
+require_once SSCC_DIR . 'includes/google.php';
 require_once SSCC_DIR . 'includes/ajax.php';
 require_once SSCC_DIR . 'includes/shortcode.php';
 require_once SSCC_DIR . 'admin/settings.php';
