@@ -45,6 +45,10 @@ The build fails if the tag doesn't match the `Version:` header, `SSCC_VERSION` o
 
 To build a zip locally, run `bin/build-zip.sh` on Linux, macOS or Git Bash, or `build-zip.ps1` on Windows. To run the checks: `composer install`, then `composer test`, `composer lint` and `composer lint:wpcs`.
 
+## Beta and release candidate versions
+
+Use `X.Y.Z-beta.N` or `X.Y.Z-rc.N` in every version place, give it its own CHANGELOG section, and tag it `vX.Y.Z-beta.N`. Never use `-preview`: PHP's `version_compare()` treats it as newer than the final version. The GitHub workflow publishes a tag that says beta or rc as a prerelease, so `releases/latest` and the plugin's updater never offer it to sites on stable versions. Any other tag is published as a normal release.
+
 ## Verifying
 
 - GitLab: the tag pipeline's `build` job uploads the zip to the package registry and `release` creates the release.
