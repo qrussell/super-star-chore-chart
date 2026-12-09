@@ -79,23 +79,25 @@ body {
     background-color: var(--bg-color);
     color: var(--text-color);
     transition: background-color 0.3s, color 0.3s;
-	/* ── Override WordPress Theme Text Colors ────────────────────────────────── */
-	#sscc-app h1, 
-	#sscc-app h2, 
-	#sscc-app h3, 
-	#sscc-app h4, 
-	#sscc-app strong,
-	.sscc-modal h1, 
-	.sscc-modal h2, 
-	.sscc-modal h3, 
-	.sscc-modal strong,
-	.sscc-modal label {
-		color: var(--text-color) !important;
 }
 
-	/* Ensure the app header title specifically catches the color */
-	.sscc-header-top h1 {
-		color: var(--text-color) !important;
+/* ── Override WordPress Theme Text Colors ────────────────────────────────── */
+#sscc-app h1,
+#sscc-app h2,
+#sscc-app h3,
+#sscc-app h4,
+#sscc-app strong,
+.sscc-modal h1,
+.sscc-modal h2,
+.sscc-modal h3,
+.sscc-modal strong,
+.sscc-modal label {
+    color: var(--text-color) !important;
+}
+
+/* Ensure the app header title specifically catches the color */
+.sscc-header-top h1 {
+    color: var(--text-color) !important;
 }
 
 /* ── Reset & Base ─────────────────────────────────────────────────────────── */
