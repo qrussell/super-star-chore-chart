@@ -6,7 +6,7 @@
  * Version:     2.5.2
  * Requires at least: 6.4
  * Requires PHP: 7.4
- * Author:      CieloCloud Plugins
+ * Author:      Cielo Cloud Plugins
  * Author URI:  https://cielocloud.org/
  * License:     GPL v2 or later
  */
