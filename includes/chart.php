@@ -319,13 +319,3 @@ function sscc_set_kid_check( $kids, $kid_id, $task_id, $day, $value ) {
     }
     return null;
 }
-
-/**
- * A tick made offline can reach the server after its week was archived. It still
- * lands in that week when a parent sent it, or when the week is the one archived
- * most recently and that kid hasn't been paid out for it yet.
- */
-function sscc_can_tick_archived_week( $is_admin, $is_latest_archive, $paid_kid_ids, $kid_id ) {
-    if ( $is_admin ) return true;
-    return $is_latest_archive && ! in_array( $kid_id, (array) $paid_kid_ids, true );
-}

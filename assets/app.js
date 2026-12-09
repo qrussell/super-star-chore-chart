@@ -168,8 +168,8 @@ initTheme();
   // connection it stays here (it survives closing the app) and is sent when the
   // connection comes back. Each entry sets one box to a value, so sending it late
   // or twice is harmless, and taps on the same box collapse into one entry. The
-  // entry also remembers its week, so a tick that arrives after the week was
-  // archived goes into that archived week, not the new one.
+  // entry also remembers its week: if that week was archived before the tick got
+  // through, the server refuses it (a parent can still edit the archived week).
   const outboxKey = () => 'sscc-outbox-' + (state.family?.id || cfg.family?.id || 0) + '-' + (cfg.user?.id || 0);
   const boxKey    = o => [o.week, o.kid, o.task, o.day].join('|');
   let memOutbox = [];   // used when the browser won't let us write to localStorage
@@ -215,6 +215,7 @@ initTheme();
     if (flushing) return flushing;
     if (state.offline) return Promise.resolve();
     const refused = [];
+    let archivedWeek = 0;
     let authProblem = '';
     let weekMoved = false;
     const removeEntry = (k, seq, sentValue, always) => {
@@ -235,7 +236,7 @@ initTheme();
         .then(d => {
           sendingKey = null;
           removeEntry(k, seq, next.value, false);
-          if (d.archived || (d.weekOf && d.weekOf !== state.weekOf)) weekMoved = true;
+          if (d.weekOf && d.weekOf !== state.weekOf) weekMoved = true;
           else state.rev = d.rev;
           return step();
         }, e => {
@@ -243,8 +244,8 @@ initTheme();
           if (isNetErr(e)) { setOffline(true); return null; }
           // Keep it: the page reloads for a fresh token, or the person has to log in again.
           if (e.code === 'bad_nonce' || e.status === 401) { authProblem = e.message; return null; }
-          // The server refused it (task removed, week archived and paid out…): drop it.
-          refused.push(e.message);
+          // The server refused it (week archived, task removed…): drop it.
+          if (e.code === 'week_archived') archivedWeek++; else refused.push(e.message);
           removeEntry(k, seq, next.value, true);
           return step();
         });
@@ -254,12 +255,15 @@ initTheme();
       refreshSyncUi();
       const tell = () => {
         if (authProblem) showMsg(authProblem + ' Your ticks are saved on this device and will be sent after you log in.', true);
-        if (refused.length) {
+        if (archivedWeek) {
+          // A dialog, not a brief message, so it isn't missed while the app reconnects.
+          uiAlert(archivedWeek + (archivedWeek === 1 ? ' tick made offline was' : ' ticks made offline were') + ' not saved, because that week was archived before you reconnected. A parent can still change the archived week in View Past Weeks.', 'Week archived');
+        } else if (refused.length) {
           const n = refused.length;
           showMsg(n + (n === 1 ? ' tick' : ' ticks') + ' could not be saved: ' + [...new Set(refused)].join(' '), true);
         }
       };
-      if (refused.length || weekMoved) forceReload().then(tell); else tell();
+      if (refused.length || archivedWeek || weekMoved) forceReload().then(tell); else tell();
     });
     return flushing;
   }

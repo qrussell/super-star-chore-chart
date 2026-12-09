@@ -7,7 +7,7 @@ All notable changes to Super Star Chore Chart. Each version's section is publish
 ### New
 
 - **Tick chores while offline.** In the installed app (or any open chart), ticks on this week's chart now work without a connection. They show straight away, are kept on the device even if the app is closed, and are sent as soon as the connection comes back. A small dashed outline marks ticks that are still waiting, and the offline banner says how many there are. Other changes (editing kids, tasks and settings) still wait until you're back online.
-- **Late ticks land in the right week.** If the week was archived before an offline tick could be sent, the tick goes into that archived week, not the new one. Parents' ticks always do; a kid's or member's tick does when it's last week's chart and that kid hasn't been marked as paid for it yet. Ticks the chart can no longer take (for example on a task that was removed) are dropped, and the app says how many.
+- **Archived weeks stay as they were.** If the week was archived before an offline tick could be sent, the tick is not saved and the app says so; a parent can still change the archived week by hand. Ticks the chart can no longer take (for example on a task that was removed) are also dropped, and the app says how many.
 
 ## 2.5.2 (2026-12-09)
 

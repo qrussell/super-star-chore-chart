@@ -170,11 +170,4 @@ final class ChartTest extends TestCase {
         $this->assertNull( sscc_set_kid_check( $kids, 'nope', 't1', 'mon', true ) );
         $this->assertNull( sscc_set_kid_check( $kids, 'k1', 't1', 'someday', true ) );
     }
-
-    public function test_offline_tick_into_archived_week_permissions() {
-        $this->assertTrue( sscc_can_tick_archived_week( true, false, [ 'k1' ], 'k1' ) );   // parents always
-        $this->assertTrue( sscc_can_tick_archived_week( false, true, [], 'k1' ) );         // last week, not paid
-        $this->assertFalse( sscc_can_tick_archived_week( false, true, [ 'k1' ], 'k1' ) );  // already paid out
-        $this->assertFalse( sscc_can_tick_archived_week( false, false, [], 'k1' ) );       // older week
-    }
 }
