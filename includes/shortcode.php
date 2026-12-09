@@ -13,9 +13,21 @@ function sscc_render_shortcode() {
         'invite_joined'       => [ 'ok',  'You have joined the family chart.' ],
         'invite_invalid'      => [ 'err', 'That invite link is invalid, expired or already used. Ask a parent for a new one.' ],
         'invite_other_family' => [ 'err', 'You are already in a different family. Leave it first, then open the invite link again.' ],
+        'google_signed_in'    => [ 'ok',  'You are signed in with Google.' ],
+        'google_no_account'   => [ 'err', 'No Chore Chart account uses that Google email yet. Create an account with the same email and a password first, then you can use Google next time.' ],
+        'google_kid_account'  => [ 'err', 'Google sign-in is for parents. Please log in with your email and password.' ],
+        'google_unverified'   => [ 'err', 'Google did not confirm that email address, so it can\'t be used to sign in.' ],
+        'google_cancelled'    => [ 'err', 'Google sign-in was cancelled.' ],
+        'google_throttled'    => [ 'err', 'Too many attempts. Please wait 15 minutes and try again.' ],
+        'google_off'          => [ 'err', 'Google sign-in is turned off on this site.' ],
+        'google_failed'       => [ 'err', 'Google sign-in didn\'t work. Please try again, or log in with your email and password.' ],
     ];
     $notice_key = isset( $_GET['sscc_notice'] ) ? sanitize_key( $_GET['sscc_notice'] ) : '';
     $notice     = $notices[ $notice_key ] ?? null;
+    // Page to come back to after Google sign-in (keeps ?sscc_view=app for the installed app).
+    // sscc_google_start() only accepts it when it points at this site.
+    $here       = set_url_scheme( 'http://' . wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) . wp_unslash( $_SERVER['REQUEST_URI'] ?? '/' ) );
+    $return_url = remove_query_arg( [ 'sscc_notice', 'nocache', 'reset', 'magic' ], $here );
     $display    = $user ? ( sscc_is_guest_email( $user['email'] ) ? 'a guest account' : $user['email'] ) : '';
     ?>
     <div class="sscc-app-container">
@@ -52,6 +64,13 @@ function sscc_render_shortcode() {
                         <button id="ssc-register-btn" type="button" class="sscc-btn sscc-btn-outline">Create Account</button>
                     </div>
                     <button type="button" id="ssc-forgot-btn" class="sscc-auth-link">Forgot Password?</button>
+                    <?php if ( sscc_google_enabled() ): ?>
+                        <div class="sscc-auth-divider"><span>Parents</span></div>
+                        <a class="sscc-btn sscc-btn-outline sscc-btn-block sscc-btn-google" target="_top" href="<?php echo esc_url( sscc_google_start_url( $return_url ) ); ?>">
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+                            Sign in with Google
+                        </a>
+                    <?php endif; ?>
                 </form>
             <?php else: ?>
                 <div class="sscc-userbar">
