@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Unit tests: the pure functions, with small WordPress stand-ins (tests/bootstrap.php).
+  The integration tests (tests/Integration, a real WordPress) have their own
+  configuration: phpunit-integration.xml.dist. See tests/README.md.
+-->
 <phpunit bootstrap="tests/bootstrap.php" colors="true">
     <testsuites>
         <testsuite name="chart">
             <directory suffix="Test.php">tests</directory>
+            <exclude>tests/Integration</exclude>
         </testsuite>
     </testsuites>
 </phpunit>

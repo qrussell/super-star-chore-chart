@@ -47,6 +47,89 @@ test:
     - composer test
     - composer lint
 
+# Installs the dev tools once for the integration jobs below. composer.json
+# pins the platform to PHP 7.4, so the same packages run on every PHP version.
+# The php images have no unzip or git, so those jobs reuse this vendor/ folder.
+composer:
+  stage: check
+  extends: .on_mr_main_tags
+  image: composer:2
+  cache:
+    key: composer
+    paths: [.composer-cache/]
+  script:
+    - composer config cache-dir .composer-cache
+    - composer install --no-progress
+  artifacts:
+    paths: [vendor/]
+    expire_in: 1 day
+
+# Integration tests: the plugin inside a real WordPress (johnpbloch/wordpress-core
+# and the official test suite, wp-phpunit/wp-phpunit) with a MariaDB database,
+# on the oldest supported PHP and a current one. See tests/README.md.
+.integration:
+  stage: check
+  needs: [composer]
+  services:
+    - name: mariadb:11
+      alias: mysql
+  variables:
+    MARIADB_DATABASE: wordpress_test
+    MARIADB_ROOT_PASSWORD: root
+    WP_TESTS_DB_HOST: mysql
+    WP_TESTS_DB_NAME: wordpress_test
+    WP_TESTS_DB_USER: root
+    WP_TESTS_DB_PASS: root
+
+integration:
+  extends: [.on_mr_main_tags, .integration]
+  image: php:${PHP}-cli
+  parallel:
+    matrix:
+      - PHP: ["7.4", "8.3"]
+  before_script:
+    - docker-php-ext-install mysqli > /dev/null
+    - php tests/Integration/wait-for-db.php
+  script:
+    - php -v | head -n1
+    - php vendor/bin/phpunit -c phpunit-integration.xml.dist
+
+# The integration tests with the real Divi theme active (tests/Integration/
+# DiviTest.php, and the rest of the suite under Divi), once with Divi 4 and once
+# with Divi 5. Divi is a paid theme, so it lives in the private project
+# lab/wp-test-fixtures (themes/divi4/Divi.zip, themes/divi5/Divi.zip), which this
+# project's job token may clone (its CI/CD job token allowlist). No token is
+# stored here, and nothing from it is ever committed here: this project mirrors
+# to public GitHub. Only runs on this GitLab project; skipped when a zip isn't there.
+integration-divi:
+  extends: .integration
+  image: php:8.3-cli
+  parallel:
+    matrix:
+      - DIVI: ["divi4", "divi5"]
+  rules:
+    - if: $CI_PROJECT_PATH != "lab/super-star-chore-chart"
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/
+  variables:
+    SSCC_TEST_THEME: Divi
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
+    - docker-php-ext-install mysqli > /dev/null
+  script:
+    - git clone --depth 1 "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/lab/wp-test-fixtures.git" /tmp/fixtures
+    - |
+      if [ ! -f "/tmp/fixtures/themes/${DIVI}/Divi.zip" ]; then
+        echo "No themes/${DIVI}/Divi.zip in lab/wp-test-fixtures: nothing to test."
+        exit 0
+      fi
+    - unzip -q "/tmp/fixtures/themes/${DIVI}/Divi.zip" -d vendor/johnpbloch/wordpress-core/wp-content/themes/
+    - grep -m1 "^Version" vendor/johnpbloch/wordpress-core/wp-content/themes/Divi/style.css
+    - php tests/Integration/wait-for-db.php
+    - php vendor/bin/phpunit -c phpunit-integration.xml.dist
+
 # Full WordPress Coding Standards report. Informational: allowed to fail.
 wpcs-report:
   stage: check
@@ -97,6 +180,7 @@ release:
   needs:
     - job: php-syntax
     - job: test
+    - job: integration
     - job: build
       artifacts: true
   script:

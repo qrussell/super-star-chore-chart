@@ -10,16 +10,27 @@
         "phpunit/phpunit": "^9.6",
         "wp-coding-standards/wpcs": "^3.1",
         "phpcompatibility/phpcompatibility-wp": "^2.1",
-        "dealerdirect/phpcodesniffer-composer-installer": "^1.0"
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "wp-phpunit/wp-phpunit": "^7.2",
+        "johnpbloch/wordpress-core": "^7.2",
+        "yoast/phpunit-polyfills": "^2.0 || ^3.0 || ^4.0"
     },
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "platform": {
+            "php": "7.4.33"
         }
     },
     "scripts": {
         "test": "phpunit",
         "lint": "phpcs",
-        "lint:wpcs": "phpcs --standard=WordPress-Extra --report=summary --report-full=wpcs-report.txt --runtime-set ignore_warnings_on_exit 1 --ignore=*/plugin-update-checker/*,*/vendor/*,*/tests/*,*/dist/* --extensions=php ."
+        "lint:wpcs": "phpcs --standard=WordPress-Extra --report=summary --report-full=wpcs-report.txt --runtime-set ignore_warnings_on_exit 1 --ignore=*/plugin-update-checker/*,*/vendor/*,*/tests/*,*/dist/* --extensions=php .",
+        "test:integration": "phpunit -c phpunit-integration.xml.dist",
+        "test:all": [
+            "@test",
+            "@test:integration"
+        ]
     }
 }
