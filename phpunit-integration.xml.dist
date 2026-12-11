@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Integration tests: the plugin inside a real WordPress, with a real database.
+  Run with composer test:integration. See tests/README.md.
+-->
+<phpunit bootstrap="tests/Integration/bootstrap.php" colors="true" backupGlobals="false">
+    <testsuites>
+        <testsuite name="integration">
+            <directory suffix="Test.php">tests/Integration</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
