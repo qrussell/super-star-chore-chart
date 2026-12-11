@@ -14,12 +14,16 @@ abstract class SSCC_TestCase extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 		add_filter( 'pre_http_request', array( $this, 'no_http' ), 10, 3 );
+		// Divi 5 asks WordPress.org for translations on every front-end load;
+		// answer with none instead of a failed request (which raises a warning).
+		add_filter( 'translations_api', array( $this, 'no_translations' ) );
 		$_SERVER['HTTP_HOST']   = WP_TESTS_DOMAIN;
 		$_SERVER['REQUEST_URI'] = '/';
 	}
 
 	public function tear_down() {
 		remove_filter( 'pre_http_request', array( $this, 'no_http' ), 10 );
+		remove_filter( 'translations_api', array( $this, 'no_translations' ) );
 		$this->reset_assets();
 		parent::tear_down();
 	}
@@ -34,6 +38,15 @@ abstract class SSCC_TestCase extends WP_UnitTestCase {
 	 */
 	public function no_http( $pre, $args, $url ) {
 		return new WP_Error( 'http_request_failed', 'No internet in tests: ' . $url );
+	}
+
+	/**
+	 * No translations to install.
+	 *
+	 * @return array
+	 */
+	public function no_translations() {
+		return array( 'translations' => array() );
 	}
 
 	/**
